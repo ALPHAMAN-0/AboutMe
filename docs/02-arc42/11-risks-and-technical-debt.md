@@ -1,0 +1,22 @@
+# 11. Risks and technical debt
+
+Each item was seen in the code or the git history on 2026-12-06. Highest priority first. Each has
+a suggested mitigation.
+
+| ID | Risk or debt | Evidence | Impact | Suggested mitigation |
+|----|--------------|----------|--------|----------------------|
+| R-01 | Dead module import | `assets/system.js` imports `effects/fx.js` relative to `assets/`, and its comments name an objects folder (`assets/objects`). Neither folder exists. No page sets `data-fx`, so the path is not reached today. | A future page that sets `data-fx` would fail to load its effects | Remove the import and comments, or add the missing folder before any page uses the attribute |
+| R-02 | Catalogue lists moments that do not exist | `assets/moments/index.json` declares 18 moments. Five are marked retired. Three moment folders exist: `word-highlight`, `picture-develops`, `pinned-chapters`. | Confusion for maintainers about what is available | Trim the catalogue to the folders that exist, or mark the other entries clearly |
+| R-03 | Broken references in comments | Kit comments cite a folder of reference notes (for example `references/system.md` and `references/motion.md`). That folder is not in the repository. | Readers cannot follow the rules the comments cite | Copy the needed rules into `docs/` or remove the citations |
+| R-04 | No automated checks | No test files, no workflow folder and no lint config (`git ls-files`) | Broken links, missing images and layout regressions reach the live site | Add a link and image check that runs on each push, or a small browser smoke test |
+| R-05 | Navigation written twice | The navigation is in `scripts/build_case_pages.py` and in `index.html` | The two copies can drift | Generate the hub's navigation too, or check both in review |
+| R-06 | Generated files overwritten | The five case-study HTML files are overwritten on each run | Hand edits are lost | Keep the rule in `CLAUDE.md` visible; review the diff after each run |
+| R-07 | Template-like text in a published page | `automation.html` (line 227) has a code excerpt with a GitHub Actions expression in double braces. Jekyll (the default Pages processor) may read double braces as Liquid (inferred). | Low: the excerpt could render wrongly if the file were processed | Escape the excerpt, or keep the rule that the file is not processed |
+| R-08 | Near-duplicate root notes | Pairs of notes with near-identical names sit at the root, for example `IndexPage.md` and `index-page.md`, `CV.md` and `cv-document.md`, `Stylesheet.md` and `shared-stylesheet.md`, `DevServer.md` and `dev-server.md` | Readers cannot tell which note is current | Keep one note per topic, or move the notes under `docs/` |
+| R-09 | Contact address in plain text | The address appears in `mailto:` links in `index.html` and `scripts/build_case_pages.py` | Spam harvesting | Keep the `mailto:` link, or use the form path that `assets/system.js` already supports once an endpoint is set ([ADR-0006](../04-adr/0006-contact-by-mailto-link.md)) |
+| R-10 | Dependence on external services | Google Fonts, the AI Resume Builder Demo and the profile links | A failed external service changes how a page looks or loses a link | Self-host the fonts, and check the demo link on each release |
+| R-11 | Agent instruction file in the repository | `Instruction.md` is written as instructions to an automated tool, not to readers | A reader or tool may follow it by mistake | Move it out of the repository, or label it as an archived note. These docs do not follow it. |
+| R-12 | Public publishing of every root file | GitHub Pages publishes the repository root ([ADR-0004](../04-adr/0004-publish-repo-root-with-github-pages.md)) | Notes, drafts and internal rules are public | Keep internal notes out of the root, or in a folder that is excluded from the site |
+| R-13 | Injected files in past history | Commit `17e73f1` (2026-11-01), titled "fix: remove injected malware", deleted `.vscode/tasks.json`, `.vscode/settings.json`, a `.gitignore` line and a set of font files under `images/pos/`. The current tree has no `.vscode/` folder. | A repeat injection could go unnoticed if commits are not reviewed | Review every commit that adds editor task, hook or build files; check the history after each change from an unknown author |
+
+**Evidence:** `assets/system.js`, `assets/moments/index.json`, `automation.html`, `git log` (commit `17e73f1`), `git ls-files`, `Instruction.md`, `README.md`
