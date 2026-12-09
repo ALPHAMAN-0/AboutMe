@@ -234,12 +234,73 @@ html.fx-on .fx-wordmark.is-in .fx-wordmark__l { animation: fx-letter 1.3s var(--
 html.fx-on .fx-wordmark:not(.is-in) .fx-wordmark__lit { visibility: hidden; }
 @keyframes fx-letter { from { opacity: 0; translate: 0 55%; rotate: 8deg; } }
 
+/* ------------------------------------------------------------------ agents at work (Sleep Loop)
+   Multiplayer cursors, as on a design canvas: each agent has a pointer, a name tag in its colour
+   and a line saying what it is doing. fx.js places everything in the screenshot's own pixels. */
+.fx-ag { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.fx-ag__cur {
+  position: absolute; left: 0; top: 0; opacity: 0;
+  transition: opacity .45s var(--fx-ease);
+}
+.fx-ag__cur.is-on { opacity: 1; }
+.fx-ag__ptr { display: block; width: 18px; height: 18px; translate: -2px -2px; overflow: visible; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); }
+.fx-ag__ptr path { fill: var(--c); stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; }
+.fx-ag__ring { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; }
+.fx-ag__tag {
+  position: absolute; left: 14px; top: 16px; display: grid; justify-items: start; gap: 4px;
+  transition: translate .3s var(--fx-ease);
+}
+.fx-ag__cur.is-left .fx-ag__tag { justify-items: end; translate: calc(-100% - 20px) 0; }
+.fx-ag__name {
+  padding: 4px 7px; border-radius: 6px; background: var(--c); color: #0b0c10;
+  font: 600 11px/1 var(--font-text); white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / .35);
+}
+.fx-ag__name small { font: inherit; font-weight: 500; opacity: .66; }
+.fx-ag__say {
+  padding: 4px 7px; border-radius: 6px; border: 1px solid rgb(255 255 255 / .14);
+  background: rgb(13 17 23 / .9); color: #e6edf3; box-shadow: 0 4px 12px rgb(0 0 0 / .4);
+  font: 500 11px/1.2 var(--font-mono); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.fx-ag__say:empty { display: none; }
+.fx-ag__say[data-tone="fail"] { color: #ff7b72; border-color: rgb(255 123 114 / .35); }
+.fx-ag__say[data-tone="pass"] { color: #56d364; border-color: rgb(86 211 100 / .35); }
+.fx-ag__say[data-tone="memo"] { color: var(--c); }
+/* the selection the maker draws round slugify(), with a handle at each corner */
+.fx-ag__sel {
+  --s: #8b95ff;
+  position: absolute; border: 1.5px solid var(--s); border-radius: 3px;
+  background: color-mix(in srgb, var(--s) 14%, transparent);
+  opacity: 0; scale: .94;
+  transition: opacity .3s var(--fx-ease), scale .45s var(--fx-ease), border-color .25s, background-color .25s;
+}
+.fx-ag__sel.is-on { opacity: 1; scale: 1; }
+.fx-ag__sel[data-state="fail"] { --s: #ff7b72; }
+.fx-ag__sel[data-state="pass"] { --s: #56d364; }
+.fx-ag__sel i { position: absolute; width: 5px; height: 5px; background: #fff; border: 1px solid var(--s); border-radius: 1px; }
+.fx-ag__sel i:nth-child(1) { left: -3.5px; top: -3.5px; }
+.fx-ag__sel i:nth-child(2) { right: -3.5px; top: -3.5px; }
+.fx-ag__sel i:nth-child(3) { left: -3.5px; bottom: -3.5px; }
+.fx-ag__sel i:nth-child(4) { right: -3.5px; bottom: -3.5px; }
+/* the pause button sits beside the link (a button cannot go inside one); fx.js puts it on the corner */
+.fx-ag-host { position: relative; }
+.fx-ag-toggle {
+  position: absolute; z-index: 3; width: 28px; height: 28px; display: grid; place-items: center; padding: 0;
+  border: 1px solid rgb(255 255 255 / .2); border-radius: 50%; background: rgb(13 17 23 / .82); color: #e6edf3; cursor: pointer;
+}
+.fx-ag-toggle::after { content: ""; position: absolute; inset: -8px; }   /* a 44px target */
+.fx-ag-toggle svg { width: 10px; height: 10px; }
+.fx-ag-toggle:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.fx-ag-toggle .i-play, .fx-ag-toggle.is-paused .i-pause { display: none; }
+.fx-ag-toggle.is-paused .i-play { display: block; }
+.fx-ag.is-small :is(.fx-ag__name, .fx-ag__say) { font-size: 10px; padding: 3px 6px; }
+.fx-ag.is-small .fx-ag__tag { gap: 3px; }
+
 /* ------------------------------------------------------------------ rest */
 @media (prefers-reduced-motion: reduce) {
   .fx-glow.fx-glow, .fx-wordmark__lit, .fx-grid::after { transition: none; }
   .hero__media .ly-float { transition: none; }
 }
 @media print {
-  .fx-grid, .fx-glow, .fx-wordmark, .fx-progress, .fx-pipe, .fx-cycle__toggle, .fx-cycle__bar { display: none !important; }
+  .fx-grid, .fx-glow, .fx-wordmark, .fx-progress, .fx-pipe, .fx-cycle__toggle, .fx-cycle__bar, .fx-ag, .fx-ag-toggle { display: none !important; }
   html.fx-on :is(.fx-rise, .fx-curtain, .fx-curtain > *, .fx-w__in) { opacity: 1 !important; translate: none !important; scale: none !important; clip-path: none !important; animation: none !important; }
 }

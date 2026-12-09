@@ -91,6 +91,10 @@ Page-only styling sits in an inline `<style>` block in each page.
   screenshots, magnetic buttons, and the footer's huge name lit where the pointer is.
 - **Home page only:** the hero kicker decodes, a facts card rotates (with a pause button), and the
   notice bot's run plays step by step with the real time of its next scheduled run.
+- **Agents at work:** on the Sleep Loop README (home and AI tools pages, `data-fx-agents`), agent
+  cursors act out the loop's real run like collaborators on a design canvas: the maker patches
+  `slugify()`, the checker's gate fails it, each failure becomes a rule in `RULES.md`, attempt 4
+  passes and Siam approves the merge. It has a pause button and rests after two rounds.
 
 Under `prefers-reduced-motion` and without script nothing waits to appear: every hidden starting
 state needs `html.fx-on`, which `fx.js` sets only when motion is allowed. `wpdev.html` sets

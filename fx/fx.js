@@ -510,6 +510,209 @@ document.querySelectorAll('[data-fx-pipe]').forEach(pipe => run('pipe', () => {
   pipe.closest('a, .frame')?.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') go(); });
 }));
 
+/* Sleep Loop's agents at work on its README (home and AI tools pages), drawn as multiplayer cursors
+   on a design canvas. The story is the README's own run: the maker patches slugify(), the checker's
+   gate (parse, lint, tests) fails it, each failure becomes a rule in RULES.md, attempt 4 passes, and
+   the loop pings Siam, who approves the merge. The scene is for the eye (aria-hidden); the link's name
+   says where it goes. A pause button sits beside the link (WCAG 2.2.2); two rounds, then it rests on
+   the approved merge. Under reduced motion it is drawn once, already at rest. */
+document.querySelectorAll('[data-fx-agents]').forEach(link => run('agents', () => {
+  const corner = link.querySelector('.at-corner');
+  const img = corner?.querySelector('img');
+  const stage = corner?.parentElement;
+  if (!img || !stage) return;
+  const W = 900;                        // the screenshot's width: every point below is in its pixels
+  const CHIP = [390, 168, 477, 190];    // the slugify() code chip in the README's first line
+  const AGENTS = {
+    maker:   { name: 'Maker', role: 'agent', c: '#8b95ff', at: [470, 400], hand: 1 },
+    checker: { name: 'Checker', role: 'agent', c: '#f0b35a', at: [560, 330], hand: -1 },
+    siam:    { name: 'Siam', role: 'human', c: '#6fdcb3', at: [40, 380], hand: 1 },
+  };
+  // [ms into the round, who, what]: on = show, to = move there, say = the line under the name tag,
+  // tone = its colour, sel = the selection round slugify(), click = a ripple at the tip
+  const GATE = 'gate: parse · lint · tests';
+  const SCRIPT = [
+    [0, 'maker', { on: 1, to: [404, 186] }],
+    [200, 'checker', { on: 1, to: [452, 290] }],
+    [500, 'siam', { on: 1, to: [70, 330] }],
+    [1000, 'maker', { say: 'attempt 1: patch slugify()', sel: 'work', click: 1 }],
+    [1700, 'checker', { to: [446, 262] }],   // below the chip, so the two name tags never meet
+    [2400, 'checker', { say: GATE }],
+    [3200, 'checker', { say: '✗ 2 tests fail', tone: 'fail', sel: 'fail', click: 1 }],
+    [3800, 'maker', { to: [204, 188], say: '' }],
+    [4500, 'maker', { say: 'rule 1 → RULES.md', tone: 'memo', sel: 'off' }],
+    [5300, 'maker', { to: [404, 186], say: '' }],
+    [6000, 'maker', { say: 'attempt 2', sel: 'work', click: 1 }],
+    [6000, 'checker', { say: GATE }],
+    [6600, 'checker', { say: '✗ tests fail', tone: 'fail', sel: 'fail', click: 1 }],
+    [7000, 'maker', { say: 'rule 2 → RULES.md', tone: 'memo' }],
+    [7600, 'maker', { say: 'attempt 3', sel: 'work', click: 1 }],
+    [7600, 'checker', { say: GATE }],
+    [8200, 'checker', { say: '✗ tests fail', tone: 'fail', sel: 'fail', click: 1 }],
+    [8600, 'maker', { say: 'rule 3 → RULES.md', tone: 'memo' }],
+    [9200, 'maker', { say: 'attempt 4', sel: 'work', click: 1 }],
+    [9200, 'checker', { say: GATE }],
+    [10000, 'checker', { say: '✓ parse · lint · tests', tone: 'pass', sel: 'pass', click: 1 }],
+    [10700, 'maker', { say: 'pinged Siam to merge' }],
+    [11300, 'checker', { to: [480, 335], say: '' }],
+    [11500, 'siam', { to: [112, 210] }],
+    [12200, 'maker', { to: [215, 335], say: '' }],   // left of the checker, so their tags never overlap
+    [12600, 'siam', { say: 'reviewing the fix' }],
+    [13500, 'siam', { say: '✓ merge approved', tone: 'pass', click: 1 }],
+    [16300, 'checker', { to: [452, 290] }],
+    [16300, 'siam', { to: [70, 330], say: '', sel: 'off' }],
+  ];
+  const REST = 14100, ROUND = 17800, ROUNDS = 2;
+
+  const layer = document.createElement('div');
+  layer.className = 'fx-ag';
+  layer.setAttribute('aria-hidden', 'true');
+  const sel = document.createElement('div');
+  sel.className = 'fx-ag__sel';
+  sel.innerHTML = '<i></i><i></i><i></i><i></i>';
+  layer.append(sel);
+  const cast = {};
+  for (const [id, a] of Object.entries(AGENTS)) {
+    const el = document.createElement('div');
+    el.className = 'fx-ag__cur';
+    el.style.setProperty('--c', a.c);
+    el.innerHTML = '<svg class="fx-ag__ptr" viewBox="0 0 18 18"><path d="M2 2 16.2 8 9.8 9.8 8 16.2z"/></svg>'
+      + '<span class="fx-ag__ring"></span><span class="fx-ag__tag"><span class="fx-ag__name"></span><span class="fx-ag__say"></span></span>';
+    el.querySelector('.fx-ag__name').append(`${a.name} `, Object.assign(document.createElement('small'), { textContent: `· ${a.role}` }));
+    layer.append(el);
+    cast[id] = { ...a, el, tag: el.querySelector('.fx-ag__tag'), say: el.querySelector('.fx-ag__say'), ring: el.querySelector('.fx-ag__ring'),
+      x: a.at[0], y: a.at[1], from: a.at, to: a.at, ctrl: a.at, t0: -1e9, dur: 1, tagW: 0, left: null, ph: Math.random() * 6 };
+  }
+  const all = Object.values(cast);
+  corner.append(layer);
+
+  // screenshot pixels to the corner's pixels, and how far right a name tag may reach before it flips
+  let k = 1, ox = 0, oy = 0, visR = 1e4;
+  const measure = () => {
+    k = img.offsetWidth / W || 1;
+    layer.classList.toggle('is-small', k < .85);   // a small panel gets smaller tags
+    ox = img.offsetLeft; oy = img.offsetTop;
+    visR = stage.clientWidth - corner.offsetLeft - 60;   // short of the stage's faded right edge
+    all.forEach(a => { a.tagW = a.tag.offsetWidth; });
+    Object.assign(sel.style, {
+      left: `${ox + CHIP[0] * k - 3}px`, top: `${oy + CHIP[1] * k - 2}px`,
+      width: `${(CHIP[2] - CHIP[0]) * k + 6}px`, height: `${(CHIP[3] - CHIP[1]) * k + 4}px`,
+    });
+  };
+  // a hand moves fast, then lands softly, on a slight curve (a quadratic bezier bent to one side)
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  const moveTo = (a, to, t) => {
+    const dx = to[0] - a.x, dy = to[1] - a.y, d = Math.hypot(dx, dy) || 1;
+    const bend = Math.min(36, d * .16) * a.hand;
+    a.from = [a.x, a.y]; a.to = to; a.t0 = t; a.dur = 380 + d * 1.5;
+    a.ctrl = [(a.x + to[0]) / 2 - dy / d * bend, (a.y + to[1]) / 2 + dx / d * bend];
+  };
+  const render = t => {
+    for (const a of all) {
+      const u = ease(clamp((t - a.t0) / a.dur, 0, 1)), v = 1 - u;
+      a.x = v * v * a.from[0] + 2 * v * u * a.ctrl[0] + u * u * a.to[0];
+      a.y = v * v * a.from[1] + 2 * v * u * a.ctrl[1] + u * u * a.to[1];
+      const idle = motion ? clamp((t - a.t0 - a.dur) / 600, 0, 1) : 0;   // a resting hand still drifts a little
+      const px = ox + (a.x + Math.sin(t / 640 + a.ph) * 1.4 * idle) * k;
+      const py = oy + (a.y + Math.cos(t / 810 + a.ph * 1.7) * idle) * k;
+      a.el.style.translate = `${px.toFixed(1)}px ${py.toFixed(1)}px`;
+      const left = px + 14 + a.tagW > visR;
+      if (left !== a.left) { a.left = left; a.el.classList.toggle('is-left', left); }
+    }
+  };
+  const say = (a, text, tone = '') => {
+    a.say.textContent = text;
+    a.say.dataset.tone = tone;
+    a.tagW = a.tag.offsetWidth;   // read once per new line, never in a frame
+    if (text && motion) a.say.animate([{ opacity: 0, translate: '0 3px' }, { opacity: 1, translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(.16,1,.3,1)' });
+  };
+  const setSel = s => {
+    sel.classList.toggle('is-on', s !== 'off');
+    if (s !== 'off') sel.dataset.state = s;
+  };
+  const apply = ([t, who, e], live) => {
+    const a = cast[who];
+    if (e.on) a.el.classList.add('is-on');
+    if (e.to) moveTo(a, e.to, t);
+    if ('say' in e) say(a, e.say, e.tone);
+    if (e.sel) setSel(e.sel);
+    if (e.click && live) a.ring.animate([{ opacity: .9, scale: .3 }, { opacity: 0, scale: 1.7 }], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' });
+  };
+  // the scene as it stands at time T of a round, with nothing in motion
+  const drawAt = T => {
+    all.forEach(a => { say(a, ''); });
+    setSel('off');
+    SCRIPT.forEach(ev => { if (ev[0] <= T) apply(ev, false); });
+    all.forEach(a => { a.x = a.to[0]; a.y = a.to[1]; a.from = a.ctrl = a.to; a.t0 = -1e9; });
+    render(T);
+  };
+
+  measure();
+  fontsIn().then(() => { measure(); render(clock); });
+  let clock = 0, next = 0, round = 0, last = 0, raf = 0;
+  let started = false, paused = false, done = false, offscreen = true;
+  if (!motion) { drawAt(REST); return; }
+
+  const host = link.parentElement;
+  if (getComputedStyle(host).position === 'static') host.classList.add('fx-ag-host');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'fx-ag-toggle';
+  btn.hidden = true;
+  btn.innerHTML = '<svg class="i-pause" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.5v7M7.5 1.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    + '<svg class="i-play" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.3v7.4L8.6 5z" fill="currentColor"/></svg>';
+  link.after(btn);
+  const place = () => {
+    btn.style.left = `${link.offsetLeft + link.offsetWidth - 42}px`;
+    btn.style.top = `${link.offsetTop + link.offsetHeight - 42}px`;
+  };
+
+  const live = () => started && !paused && !done && !offscreen && document.visibilityState === 'visible' && html.classList.contains('fx-on');
+  const tick = now => {
+    raf = 0;
+    if (!live()) return;
+    clock += Math.min(now - last, 100);   // never a jump after the tab was hidden
+    last = now;
+    while (next < SCRIPT.length && SCRIPT[next][0] <= clock) apply(SCRIPT[next++], true);
+    if (round === ROUNDS - 1 && clock >= REST) { render(clock); setPaused(true, true); return; }
+    if (clock >= ROUND) {   // the next round starts from wherever the hands are
+      clock -= ROUND; next = 0; round++;
+      all.forEach(a => { a.t0 -= ROUND; });
+    }
+    render(clock);
+    raf = requestAnimationFrame(tick);
+  };
+  const wake = () => { if (!raf && live()) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  function setPaused(p, rest = false) {
+    paused = p; done = rest;
+    btn.classList.toggle('is-paused', p);
+    btn.setAttribute('aria-label', p ? 'Play the Sleep Loop agents' : 'Pause the Sleep Loop agents');
+    wake();
+  }
+  btn.addEventListener('click', () => {
+    if (done) {   // play again: clear the last round's lines, keep the hands where they are
+      all.forEach(a => { say(a, ''); a.from = a.ctrl = a.to = [a.x, a.y]; a.t0 = -1e9; });
+      setSel('off');
+      clock = 0; next = 0; round = 0;
+    }
+    setPaused(!paused);
+  });
+  setPaused(false);
+  const start = () => { started = true; btn.hidden = false; place(); wake(); };
+  new IntersectionObserver(([e]) => {
+    offscreen = !e.isIntersecting;
+    if (!started && e.intersectionRatio >= .35) start();
+    wake();
+  }, { threshold: [0, .35] }).observe(link);
+  new ResizeObserver(() => { measure(); place(); render(clock); }).observe(stage);
+  document.addEventListener('visibilitychange', wake);
+  addEventListener('fx:still', () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0; done = true; btn.hidden = true;
+    drawAt(REST);
+  });
+}));
+
 /* ------------------------------------------------------------------ 7. magnetic buttons */
 if (motion && finePointer) run('magnet', () => {
   document.querySelectorAll('.btn--primary:not(.btn--wide), .btn--secondary').forEach(btn => {

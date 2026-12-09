@@ -218,12 +218,12 @@ def rows(items):
     return "\n".join(out)
 
 
-def shot_frame(src, alt, w, h, subject, href=None, label=None, dark=False, width=880, ax=48, extra=''):
+def shot_frame(src, alt, w, h, subject, href=None, label=None, dark=False, width=880, ax=48, extra='', data=''):
     tone = 'frame--dark' if dark else 'frame--shots'
     shot = 'shot shot--dark' if dark else 'shot'
     tag, attrs = ('a', f' href="{href}" aria-label="{label}"' + (' target="_blank" rel="noopener"' if href.startswith('http') else '')) if href else ('div', '')
     zoom = ' m-zoom' if href else ''
-    return f"""      <{tag} class="frame{zoom} frame--split {tone} span-6 start-7{extra}"{attrs}>
+    return f"""      <{tag} class="frame{zoom} frame--split {tone} span-6 start-7{extra}"{attrs}{data}>
         <div class="stage stage--fade-br">
           <div class="at-corner" style="--ax: {ax}px; --ay: {ax}px"><img class="{shot}" style="width: {width}px" src="{src}" alt="{alt}" width="{w}" height="{h}" loading="lazy" data-source="client" data-subject="{subject}"></div>
         </div>
@@ -597,7 +597,7 @@ PAGES["ai-dev.html"] = dict(
         </ul>
       </div>
 """ + shot_frame("images/sleep-loop-readme.png", "Sleep Loop’s README with its architecture: docs, the loop, memory, target and fleet", 900, 820, "Sleep Loop README",
-                 href="https://github.com/ALPHAMAN-0/Sleep_Loop", label="Open Sleep Loop on GitHub", dark=True, width=900, ax=40) + """    </div>
+                 href="https://github.com/ALPHAMAN-0/Sleep_Loop", label="Open Sleep Loop on GitHub", dark=True, width=900, ax=40, data=" data-fx-agents") + """    </div>
   </section>
 """,
     close=("Email me about an AI feature", "LLM features with checks around them: agents, retrieval and model calls that fail safely."),

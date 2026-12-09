@@ -33,7 +33,8 @@ spotlight, the hero's pointer effects, magnetic buttons and the footer name. The
 - `fx/fx.js` sets `html.fx-on` only when motion is allowed; every hidden starting state in
   `fx/fx.css` needs that class, so under the query (or without script) nothing waits to appear.
   Cross-document view transitions are declared only under `prefers-reduced-motion: no-preference`.
-  The rotating facts card on the hub has a pause button and stops after two rounds (WCAG 2.2.2).
+  The rotating facts card on the hub and the Sleep Loop agent cursors (`data-fx-agents`) each have a
+  pause button and stop after two rounds (WCAG 2.2.2); under the query the agents are drawn once, at rest.
 
 ## Accessibility
 
