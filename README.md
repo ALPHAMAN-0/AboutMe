@@ -35,6 +35,7 @@ AboutMe/
 ├── wpdev.html                 # scroll-animation experiment (written by hand, own canvas script)
 ├── scripts/build_case_pages.py# builds the five case pages from one template
 ├── assets/                    # the design system the pages load (see below)
+├── fx/                        # the site's own motion layer over the kit (fx.css, fx.js)
 ├── images/                    # portraits, screenshots, GitHub captures, share-ready sizes
 ├── parmacyShop/               # Nasema Pharmacy POS screenshots (sized/ holds smaller copies)
 ├── MegaBazar/                 # MegaBazar screenshots
@@ -75,13 +76,34 @@ The pages load a small kit from `assets/`:
 
 Page-only styling sits in an inline `<style>` block in each page.
 
+### Motion layer (`fx/`)
+
+`fx/fx.css` and `fx/fx.js` add the site's own motion on top of the kit, on every page (the kit in
+`assets/` stays untouched; see `docs/04-adr/0007-site-motion-layer-in-fx.md`):
+
+- **Page to page:** cross-document view transitions; the screenshot of a case study on the home page
+  grows into that page's hero picture.
+- **Scroll:** a progress line under the header (CSS scroll timeline), headings that rise word by word
+  out of a blur, rows and cards that rise in order, screenshots that open from a curtain, and the
+  hero picture easing back as you scroll on.
+- **Pointer:** a dot grid lit around the pointer in the hero, headline letters that gain weight near
+  the pointer (Newsreader's weight axis), the hero picture tilting, a cobalt spotlight on cards and
+  screenshots, magnetic buttons, and the footer's huge name lit where the pointer is.
+- **Home page only:** the hero kicker decodes, a facts card rotates (with a pause button), and the
+  notice bot's run plays step by step with the real time of its next scheduled run.
+
+Under `prefers-reduced-motion` and without script nothing waits to appear: every hidden starting
+state needs `html.fx-on`, which `fx.js` sets only when motion is allowed. `wpdev.html` sets
+`<body data-fx-mode="lite">` so only the page-wide parts run beside its own canvas scene.
+
 - **Palette:** cool grey ground `#eef0f3`, surface `#e2e5ea`, ink `#0b0c0e`, cobalt accent `#1f2de6`; one
   dark section, the footer.
 - **Type:** Newsreader for headings, Hanken Grotesk for text (Google Fonts).
 - **Layout:** every section is exactly one or two screens tall, on one 12-column grid with equal
   left and right edges, at desktop, tablet and phone widths.
 - **Motion:** the hero enters once on load; links, cards and screenshots answer the pointer; each
-  page has one or two scroll moments in their own section. Everything rests under reduced motion.
+  page has one or two scroll moments in their own section, plus the motion layer in `fx/` (below).
+  Everything rests under reduced motion.
 
 ---
 

@@ -21,7 +21,7 @@
 <meta name="page-type" content="service">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..700&family=Hanken+Grotesk:wght@400..600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Hanken+Grotesk:wght@400..600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
@@ -131,6 +131,8 @@
     main > .section > .wrap { flex: 1 0 auto; height: auto; min-height: 0; }
   }
 </style>
+<!-- the site's motion layer over the kit (fx/fx.css says what it adds) -->
+<link rel="stylesheet" href="fx/fx.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -146,7 +148,7 @@
 }
 </script>
 </head>
-<body>
+<body data-page="index">
 <!-- type: service (page type service, site-kind other): a software engineer people hire
      deal: hero split, palette cool-grey-cobalt, type newsreader, nav nav-mega, close close-type,
            footer footer-dark (re-dealt from footer-visit: he works remote, there is no door to visit),
@@ -209,7 +211,7 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>BSc CSE, AIUB 2026 · open to full-time roles</p>
-        <h1 id="hero-h">Full-stack and AI engineer in Dhaka</h1>
+        <h1 id="hero-h">Full-stack and <span class="fx-em">AI</span> engineer in Dhaka</h1>
         <p class="hero__lead">Full-stack apps, AI features and the harness around AI agents: loops, tools, memory and approval gates. My point-of-sale system runs the counter at Nasema Pharmacy.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="mailto:siam.cse.aiub@gmail.com">Email Siam<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
@@ -218,9 +220,33 @@
       </div>
       <div class="hero__media span-6 start-7">
         <img src="images/siam-portrait.jpg" srcset="images/siam-portrait-800.jpg 820w, images/siam-portrait.jpg 1370w" sizes="(max-width: 639px) 342px, (max-width: 1023px) 90vw, 628px" alt="Siam Hossain, arms crossed, in a patterned kurta in front of plants and a stone wall" style="--ly-pos: 50% 30%" width="1370" height="1400" fetchpriority="high" data-source="client" data-subject="portrait of Siam Hossain">
-        <div class="ly-float">
-          <div class="ly-float__row"><span>In production</span><span>Node.js, MongoDB</span></div>
-          <div class="ly-float__title">Pharmacy POS at Nasema Pharmacy</div>
+        <div class="ly-float fx-cycle" data-fx-cycle>
+          <ul class="sr-only">
+            <li>In production, Node.js and MongoDB: Pharmacy POS at Nasema Pharmacy</li>
+            <li>592 scheduled runs on GitHub Actions: AIUB Notice Bot, $0 a month</li>
+            <li>Agent harness, open source: Sleep Loop asks before it merges</li>
+            <li>Problem solving on Codolio: 2,000+ problems solved</li>
+          </ul>
+          <div class="fx-cycle__deck" aria-hidden="true">
+            <div class="fx-cycle__item">
+              <div class="ly-float__row"><span>In production</span><span>Node.js, MongoDB</span></div>
+              <div class="ly-float__title">Pharmacy POS at Nasema Pharmacy</div>
+            </div>
+            <div class="fx-cycle__item">
+              <div class="ly-float__row"><span>592 scheduled runs</span><span>GitHub Actions</span></div>
+              <div class="ly-float__title">AIUB Notice Bot, $0 a month</div>
+            </div>
+            <div class="fx-cycle__item">
+              <div class="ly-float__row"><span>Agent harness</span><span>Open source</span></div>
+              <div class="ly-float__title">Sleep Loop asks before it merges</div>
+            </div>
+            <div class="fx-cycle__item">
+              <div class="ly-float__row"><span>Problem solving</span><span>Codolio</span></div>
+              <div class="ly-float__title">2,000+ problems solved</div>
+            </div>
+          </div>
+          <button class="fx-cycle__toggle" type="button" aria-label="Pause rotating facts"><svg class="i-pause" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.5v7M7.5 1.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="i-play" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1.3v7.4L8.6 5z" fill="currentColor"/></svg></button>
+          <span class="fx-cycle__bar" aria-hidden="true"></span>
         </div>
       </div>
     </div></div>
@@ -293,14 +319,24 @@
           <p>No server and no database: a scheduled GitHub Actions workflow does the work, then commits its own state back to the repository.</p>
         </div>
         <ul class="rows">
-          <li><span class="rows__name">AIUB Notice Bot</span><p>Sorts each new AIUB notice into one of 8 categories and posts a one-line summary to Telegram</p><span class="rows__value">592 runs</span></li>
+          <li><span class="rows__name">AIUB Notice Bot</span><p>Sorts each new AIUB notice into one of 8 categories and posts a one-line summary to Telegram</p><span class="rows__value" data-m-count>592 runs</span></li>
           <li><span class="rows__name">Email Trucker</span><p>Opens a Gmail inbox read-only every hour and sends one Telegram digest of new mail</p><span class="rows__value">Hourly</span></li>
         </ul>
         <p><a class="link" href="automation.html">Read the automation case study</a></p>
       </div>
-      <a class="frame m-zoom frame--split frame--shots frame--dark span-6 start-7" href="https://github.com/ALPHAMAN-0/AIUB_NOTICE_BOARD/actions" target="_blank" rel="noopener" aria-label="Open the notice bot’s run history on GitHub">
+      <a class="frame m-zoom frame--split frame--shots frame--dark span-6 start-7" href="https://github.com/ALPHAMAN-0/AIUB_NOTICE_BOARD/actions" target="_blank" rel="noopener" aria-label="check-notices.yml: the notice bot’s run history on GitHub">
         <div class="stage stage--fade-br">
           <div class="at-corner" style="--ax: 40px; --ay: 60px"><img class="shot shot--gh" src="images/notice-bot-runs.png" alt="GitHub Actions history for the notice bot: 592 scheduled runs, each passed, most in under 20 seconds" width="1080" height="620" loading="lazy" data-source="client" data-subject="AIUB Notice Bot runs"></div>
+        </div>
+        <div class="fx-pipe" data-fx-pipe aria-hidden="true">
+          <div class="fx-pipe__head"><span class="fx-pipe__file">check-notices.yml</span><span class="fx-pipe__next" data-fx-next>4 runs a day, 09:00 to 21:00 Dhaka</span></div>
+          <div class="fx-pipe__track"><span class="fx-pipe__pulse"></span>
+          <ol class="fx-pipe__steps">
+            <li class="is-ok"><span class="fx-pipe__ico"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Scrape</li>
+            <li class="is-ok"><span class="fx-pipe__ico"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Skip seen</li>
+            <li class="is-ok"><span class="fx-pipe__ico"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Classify</li>
+            <li class="is-ok"><span class="fx-pipe__ico"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Notify</li>
+          </ol></div>
         </div>
       </a>
     </div>
@@ -399,7 +435,7 @@
         </div>
         <ul class="rows">
           <li><span class="rows__name">Education</span><p>BSc in Computer Science and Engineering, AIUB</p><span class="rows__value">2026</span></li>
-          <li><span class="rows__name">Problem solving</span><p>LeetCode 303, Codeforces 318, HackerRank 63; <a class="link" href="https://codolio.com/profile/babaYagaa" target="_blank" rel="noopener">2,000+ in all on Codolio</a></p><span class="rows__value">2,000+</span></li>
+          <li><span class="rows__name">Problem solving</span><p>LeetCode 303, Codeforces 318, HackerRank 63; <a class="link" href="https://codolio.com/profile/babaYagaa" target="_blank" rel="noopener">2,000+ in all on Codolio</a></p><span class="rows__value" data-m-count>2,000+</span></li>
           <li><span class="rows__name">Certificates</span><p>Meta Front-End Developer, Google Generative AI Fundamentals, HackerRank Problem Solving and SQL</p></li>
           <li><span class="rows__name">Hackathons</span><p><a class="link" href="Certificates/UNESCO.pdf">UNESCO Youth Hackathon 2026</a>, BUP CSE Fest 2026 preliminary</p><span class="rows__value">2026</span></li>
           <li><span class="rows__name">Languages</span><p>Bangla, English, and German at a beginner level</p></li>
@@ -441,5 +477,6 @@
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="fx/fx.js"></script>
 </body>
 </html>

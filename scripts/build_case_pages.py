@@ -86,6 +86,8 @@ def head(page, title, desc, moments, css, ui=False):
 {SHARED_CSS}
 {css}
 </style>
+<!-- the site's motion layer over the kit (fx/fx.css says what it adds) -->
+<link rel="stylesheet" href="fx/fx.css">
 </head>
 """
 
@@ -175,6 +177,7 @@ SCRIPTS = """
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="fx/fx.js"></script>
 </body>
 </html>
 """
@@ -662,7 +665,7 @@ PAGES["websites.html"] = dict(
 
 def build(name, p):
     html = head(name, p["title"], p["desc"], p["moments"], p["css"], ui=p.get("ui", False))
-    html += f"<body>\n<!-- type: service (case study). hero split (statement on the short page), palette cool-grey-cobalt, type newsreader, nav nav-mega, close close-type, footer footer-dark, buttons block, mark ring; moments: {', '.join(p['moments'])} -->\n"
+    html += f"<body data-page=\"{name[:-5]}\">\n<!-- type: service (case study). hero split (statement on the short page), palette cool-grey-cobalt, type newsreader, nav nav-mega, close close-type, footer footer-dark, buttons block, mark ring; moments: {', '.join(p['moments'])} -->\n"
     html += NAV + '\n<main id="top">\n' + p["body"] + "</main>\n\n" + footer(*p["close"]) + SCRIPTS
     with open(os.path.join(ROOT, name), "w") as f:
         f.write(html)

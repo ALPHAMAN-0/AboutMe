@@ -62,8 +62,10 @@
   #pages .panel { --p-h: 300px; }
   @media (max-width: 639px) { #pages .panel { --p-h: 200px; } }
 </style>
+<!-- the site's motion layer over the kit (fx/fx.css says what it adds) -->
+<link rel="stylesheet" href="fx/fx.css">
 </head>
-<body>
+<body data-page="ecommerce">
 <!-- type: service (case study). hero split (statement on the short page), palette cool-grey-cobalt, type newsreader, nav nav-mega, close close-type, footer footer-dark, buttons block, mark ring; moments: picture-develops -->
 <header class="nav">
   <div class="wrap nav__bar">
@@ -233,5 +235,6 @@
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="fx/fx.js"></script>
 </body>
 </html>

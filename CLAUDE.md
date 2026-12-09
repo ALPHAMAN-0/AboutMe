@@ -7,6 +7,7 @@
 ## Rules observed
 - No framework, no build step, no dependencies to install. (README.md)
 - Never edit the kit files in `assets/` (system.css, system.js, ui/, motion/, layout/, moments/, icons/icon.css); page-only styling goes in the page's inline `<style>`. (index.html, scripts/build_case_pages.py)
+- Site-wide motion lives in `fx/fx.css` + `fx/fx.js` (ADR-0007): every hidden starting state must sit under `html.fx-on` so reduced motion and no-script show everything; never use the attribute `data-fx` (the kit's `system.js` treats it as an effects hook). (fx/)
 - Edit the five case pages in `scripts/build_case_pages.py`, not in their `.html`: the script overwrites them. `index.html` and `wpdev.html` are hand-written. (scripts/build_case_pages.py)
 - Every section is one or two screens tall; the main action is "Email Siam" (mailto) everywhere. (index.html)
 - Facts on the site come from the CV and the real repos; `images/pos/` is a different demo POS (Shopkeep), not Nasema: do not use it for the Nasema case. (Siam-Hossain-CV.pdf, images/pos/)

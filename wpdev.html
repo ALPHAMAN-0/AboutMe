@@ -153,8 +153,10 @@
     /* footer name on one line: its 4-column cell is narrowest at 1024-1048 and the name wrapped there */
     @media (min-width: 1024px) { .footer__mark { white-space: nowrap; font-size: min(var(--t-h2), 3.85vw); } }
   </style>
+  <!-- the site's motion layer, page-wide parts only (data-fx-mode="lite"): this page runs its own scroll scene -->
+  <link rel="stylesheet" href="fx/fx.css">
 </head>
-<body>
+<body data-page="wpdev" data-fx-mode="lite">
 
 <header class="nav">
   <div class="wrap nav__bar">
@@ -526,5 +528,6 @@
 
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="fx/fx.js"></script>
 </body>
 </html>

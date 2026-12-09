@@ -20,14 +20,20 @@ Responsive behaviour uses these breakpoints in the code: phone up to 639px, tabl
 
 ## Motion and reduced motion
 
-Motion is limited to a few effects: the hero entrance, hover and press states, scroll moments and
-looping UI fragments. The code checks `prefers-reduced-motion` in several places:
+Motion comes from two places. The kit gives the hero entrance, hover and press states, scroll
+moments and looping UI fragments. The site's motion layer in `fx/` (ADR-0007) adds page-to-page
+view transitions, a scroll progress line, heading and row reveals, screenshot curtains, a pointer
+spotlight, the hero's pointer effects, magnetic buttons and the footer name. The code checks `prefers-reduced-motion` in several places:
 
 - `assets/system.css` stops the motion of the phone layout under the query, and hides the loop pause control.
 - `assets/motion/motion.js` skips the entrance, the indicator travel, the tick and the loops.
 - `assets/ui/base.css` stops loops under the query.
 - `assets/ui/ui.js` draws still pictures instead of driving grounds under the query.
 - `wpdev.html` sets a flag from the query and changes its behaviour when it is set.
+- `fx/fx.js` sets `html.fx-on` only when motion is allowed; every hidden starting state in
+  `fx/fx.css` needs that class, so under the query (or without script) nothing waits to appear.
+  Cross-document view transitions are declared only under `prefers-reduced-motion: no-preference`.
+  The rotating facts card on the hub has a pause button and stops after two rounds (WCAG 2.2.2).
 
 ## Accessibility
 

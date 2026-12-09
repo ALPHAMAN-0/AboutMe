@@ -17,3 +17,21 @@ node_modules
 # design-check working files (screenshots, checker reports)
 .taste-skill/
 shots/
+
+# secrets: never commit (example files only)
+.env
+.env.*
+*.env
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials.json
+service-account*.json
+client_secret*.json
+token.json

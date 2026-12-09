@@ -12,6 +12,7 @@ Detail: [C4 Level 2: Container](../03-c4-model/02-container.md).
 |----------------|----------------|-------------|
 | Site Pages | Hub, five case-study pages and the scroll experiment, each with its own inline page CSS | `index.html`, `pos.html`, `automation.html`, `ecommerce.html`, `ai-dev.html`, `websites.html`, `wpdev.html` |
 | Design Kit | Tokens, grid, navigation, cards, layout, motion, moments, backgrounds and icons, loaded by every page | `assets/` |
+| Motion Layer | The site's own motion over the kit: page transitions, scroll progress, reveals, spotlight, hero pointer effects, magnetic buttons, footer name (ADR-0007) | `fx/fx.css`, `fx/fx.js` |
 | Media and Documents | Portraits, screenshots, the 52-frame sequence, certificates and the CV | `images/`, `parmacyShop/`, `MegaBazar/`, `Animation/`, `Certificates/`, `*-CV.pdf` |
 | Case Page Generator | Holds the shared head, navigation, footer and page bodies, and writes the five case-study pages | `scripts/build_case_pages.py` |
 | Repository notes | Markdown notes at the root about the site and its parts | `README.md`, `ARCHITECTURE.md`, `CLAUDE.md` and other root `.md` files |
@@ -37,7 +38,8 @@ Notes:
   and five entries are marked as retired. See [section 11](11-risks-and-technical-debt.md) (R-02).
 - `assets/system.js` can also import an effects module (`effects/fx.js`) relative to `assets/`.
   That folder does not exist in the repository, and no page sets `data-fx`, so the import is not
-  reached today (see R-01).
+  reached today (see R-01). The site's own motion layer lives in `fx/` instead and uses
+  `data-fx-mode` and `data-fx-*` names, never `data-fx`, so it does not trigger that import.
 
 ## Important interfaces
 

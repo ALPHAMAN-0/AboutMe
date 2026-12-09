@@ -18,6 +18,7 @@ tags: [architecture, AboutMe]
 | wpdev.html | Scroll-animation experiment with its own canvas script |
 | scripts/build_case_pages.py | Shared head, nav, footer and the five case-page bodies |
 | assets/ | The kit the pages load: system.css/js, layout/, ui/, motion/, moments/, icons/, backgrounds/ |
+| fx/ | The site's own motion layer over the kit (fx.css, fx.js), linked by every page after the kit |
 | images/, parmacyShop/, MegaBazar/, Animation/ | Portraits, screenshots, GitHub captures, the 52-frame sequence |
 | Siam-Hossain-CV.pdf, Certificates/ | CV and certificates linked from the pages |
 
@@ -52,6 +53,7 @@ flowchart TD
 ## 6. Conventions (observed)
 - Every `main > section` is one or two screens tall (`--h`, `--hm` on a phone), with one `.wrap` and its h2 first. (assets/system.css, index.html)
 - Kit files in `assets/` are never edited; page-only CSS sits in the page's inline `<style>`. (index.html)
+- Site-wide motion goes in `fx/fx.css` and `fx/fx.js`; its hidden starting states need `html.fx-on`, and its names use `fx-` / `data-fx-*`, never the kit's `data-fx`. (fx/, docs/04-adr/0007)
 - Screenshots sit in `.frame` / `.panel` stages, cut by the frame's edge; real tool logos come from `assets/icons/`. (index.html)
 - Case pages are flat files at the repo root, named after the project. (dir scan)
 
