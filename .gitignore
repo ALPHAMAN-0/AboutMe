@@ -35,3 +35,9 @@ credentials.json
 service-account*.json
 client_secret*.json
 token.json
+
+# local tool output (the paused Astro branch, Vercel CLI, Playwright)
+dist/
+.astro/
+.vercel/
+test-results/

@@ -26,6 +26,7 @@ no requirements document, so no row has an automated test.
 | FR-09 | The AI tools page links to a live résumé builder demo and to project repositories | `Inferred from code` | [§3](../02-arc42/03-context-and-scope.md), [C4 Level 1](../03-c4-model/01-system-context.md) | `ai-dev.html`, `index.html` | None (no automated test) | Unverified |
 | FR-10 | On phones, the navigation opens as a sheet, and a tap on a link or Escape closes it | `Inferred from code` | [§5](../02-arc42/05-building-block-view.md), [§8 Accessibility](../02-arc42/08-crosscutting-concepts.md#accessibility) | `assets/system.js` | None (no automated test) | Implemented |
 | FR-11 | Visitors can reach the owner's project repositories and profile links from the hub and the footer | `Inferred from code` | [§3](../02-arc42/03-context-and-scope.md), [C4 Level 1](../03-c4-model/01-system-context.md) | `index.html` | None (no automated test) | Implemented |
+| FR-12 | On the first load of the home page in a tab, labelled cursors assemble the first screen in about three seconds; a Replay button plays it again | Owner, 2026-12-12 | [ADR-0008](../04-adr/0008-swarm-intro-on-the-home-page.md) | `index.html` (head line), `fx/swarm.js`, `fx/swarm.css`, `fx/vendor/gsap.min.js` | Manual Playwright check, Chromium and WebKit, desktop and phone (2026-12-12) | Implemented |
 
 ## Non-functional requirements
 
@@ -38,6 +39,7 @@ no requirements document, so no row has an automated test.
 | NFR-05 | Images carry alt text and intrinsic size, and most load lazily | `Inferred from code` | [§10 QS-04](../02-arc42/10-quality-requirements.md#quality-scenarios) | `scripts/build_case_pages.py`, `index.html` | None (no automated test) | Partial |
 | NFR-06 | The repository holds no secrets and no server-side code | `Inferred from code` | [§8 Security](../02-arc42/08-crosscutting-concepts.md#security), [ADR-0004](../04-adr/0004-publish-repo-root-with-github-pages.md) | `README.md` (no server code in the repository) | None (no automated test) | Implemented |
 | NFR-07 | Generated case-study pages start with a skip link to the content, and keyboard focus reaches it first | `Inferred from code` | [§8 Accessibility](../02-arc42/08-crosscutting-concepts.md#accessibility), [§10 QS-03](../02-arc42/10-quality-requirements.md#quality-scenarios) | `scripts/build_case_pages.py` | None (no automated test) | Implemented |
+| NFR-08 | The swarm intro causes no layout shift, hides no text, never plays under reduced motion, and leaves no inline style or running animation behind | Owner, 2026-12-12; [ADR-0008](../04-adr/0008-swarm-intro-on-the-home-page.md) | [ADR-0008](../04-adr/0008-swarm-intro-on-the-home-page.md) | `fx/swarm.js`, `fx/swarm.css`, `index.html` | Manual Playwright check (layout shift 0.005 with the intro, 0.003 without; both from font swap) | Implemented |
 
 ## Coverage summary
 

@@ -219,8 +219,14 @@ if (finePointer && !lite) run('spotlight', () => {
 
 /* ------------------------------------------------------------------ 6. the hero */
 const hero = document.querySelector('.hero');
-// the kit's entrance (motion.js) rebuilds the h1 while it runs: wait for it to finish
+// the kit's entrance (motion.js) rebuilds the h1 while it runs, and the swarm intro (fx/swarm.js,
+// ADR-0008) moves it: wait for whichever runs to finish before measuring the headline's letters
 const heroSettled = new Promise(resolve => {
+  if (html.classList.contains('swarm-intro')) {
+    document.addEventListener('swarm:done', () => resolve(), { once: true });
+    setTimeout(resolve, 7000);
+    return;
+  }
   if (!hero || !hero.matches('[data-enter]') || hero.classList.contains('is-entered') || !motion) return resolve();
   const mo = new MutationObserver(() => { if (hero.classList.contains('is-entered')) { mo.disconnect(); resolve(); } });
   mo.observe(hero, { attributes: true, attributeFilter: ['class'] });

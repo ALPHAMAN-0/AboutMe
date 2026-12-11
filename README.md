@@ -35,7 +35,7 @@ AboutMe/
 ├── wpdev.html                 # scroll-animation experiment (written by hand, own canvas script)
 ├── scripts/build_case_pages.py# builds the five case pages from one template
 ├── assets/                    # the design system the pages load (see below)
-├── fx/                        # the site's own motion layer over the kit (fx.css, fx.js)
+├── fx/                        # the site's own motion layer over the kit (fx.css, fx.js), the swarm intro (swarm.css, swarm.js) and vendor/gsap.min.js
 ├── images/                    # portraits, screenshots, GitHub captures, share-ready sizes
 ├── parmacyShop/               # Nasema Pharmacy POS screenshots (sized/ holds smaller copies)
 ├── MegaBazar/                 # MegaBazar screenshots
@@ -75,6 +75,15 @@ The pages load a small kit from `assets/`:
 | `assets/backgrounds/` | ground tokens |
 
 Page-only styling sits in an inline `<style>` block in each page.
+
+### Swarm intro (`fx/swarm.js`)
+
+On the first load of the home page in a tab, five labelled cursors (Planner, Architect, Designer,
+Writer, Reviewer) assemble the first screen: the pieces paint slightly scattered, the cursors gather,
+the Planner flashes the column grid, the others drag each piece home, the Writer inks the headline
+and the Reviewer ticks each piece. About three seconds, then nothing moves. "Replay intro" (bottom
+left) plays it again. It never plays under reduced motion, and `?skip=1` turns it off for a visit
+(`?seed=<n>` repeats the same paths). See `docs/04-adr/0008-swarm-intro-on-the-home-page.md`.
 
 ### Motion layer (`fx/`)
 

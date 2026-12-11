@@ -11,3 +11,4 @@ Each decision has its own record in [docs/04-adr/](../04-adr/README.md). The ind
 | [ADR-0005](../04-adr/0005-shared-design-kit-in-assets.md) | Share one design kit from `assets/` across pages | accepted | 2026-11-14 |
 | [ADR-0006](../04-adr/0006-contact-by-mailto-link.md) | Use a mailto link as the contact action | accepted | 2026-05-28 |
 | [ADR-0007](../04-adr/0007-site-motion-layer-in-fx.md) | Add the site's own motion layer in `fx/`, over the kit | accepted | 2026-12-09 |
+| [ADR-0008](../04-adr/0008-swarm-intro-on-the-home-page.md) | Assemble the home page's first screen with a swarm of labelled cursors, using a vendored GSAP | accepted | 2026-12-12 |
