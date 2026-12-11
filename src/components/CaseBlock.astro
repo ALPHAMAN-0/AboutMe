@@ -1,0 +1,124 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import Block from './Block.astro';
+
+interface Props {
+  id: string;
+  projects: Array<CollectionEntry<'projects'>>;
+}
+const { id, projects } = Astro.props;
+// The widest a thumbnail gets in any variant: Board's two-thirds card for the POS case, a
+// one-third card for the others, a full-width card on phones (layouts.css). An HTML attribute,
+// so ADR-0012's no-raw-values rule for styles does not cover it.
+const sizes = id === 'case-pos' ? '(min-width: 48rem) 54rem, 100vw' : '(min-width: 48rem) 26rem, 100vw';
+const number = (order: number) => String(order).padStart(2, '0');
+---
+
+<Block id={id}>
+  <ul role="list" class="entries">
+    {
+      projects.map((project) => (
+        <li class="entry">
+          <span class="num label" aria-hidden="true">{number(project.data.order)}</span>
+          {project.data.cover && project.data.coverAlt ? (
+            <Image
+              class="thumb"
+              src={project.data.cover}
+              alt={project.data.coverAlt}
+              widths={[160, 320, 640, 960]}
+              sizes={sizes}
+            />
+          ) : (
+            <span class="thumb thumb-empty label" aria-hidden="true">
+              Private
+            </span>
+          )}
+          <h2 class="title">
+            <a href={`/work/${project.id}/`}>{project.data.title}</a>
+          </h2>
+          <p class="summary">{project.data.summary}</p>
+          <p class="stack label muted">{project.data.stack.join(' · ')}</p>
+          <p class="result">
+            <span class="value">{project.data.result.value}</span>
+            <span class="muted">{project.data.result.label}</span>
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+</Block>
+
+<style>
+  .entries {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: var(--grid-entry-columns);
+    grid-template-areas: var(--grid-entry-areas);
+    grid-template-rows: var(--grid-entry-rows);
+    gap: var(--space-2) var(--space-5);
+    align-items: start;
+  }
+
+  .num {
+    grid-area: num;
+    color: var(--color-ink-muted);
+  }
+
+  .thumb {
+    grid-area: thumb;
+    width: var(--size-thumb-width);
+    aspect-ratio: var(--size-thumb-ratio);
+    object-fit: cover;
+    object-position: 0 0;
+    background: var(--color-rule);
+  }
+
+  .thumb-empty {
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: var(--size-hairline) dashed var(--color-rule);
+    color: var(--color-ink-muted);
+  }
+
+  .title {
+    grid-area: title;
+    font-family: var(--font-case-title);
+    font-size: var(--type-case-title);
+  }
+
+  .title a {
+    color: var(--color-ink);
+    text-decoration-color: var(--color-rule);
+  }
+
+  .title a:hover {
+    color: var(--color-accent);
+    text-decoration-color: currentColor;
+  }
+
+  .summary {
+    grid-area: summary;
+    color: var(--color-ink-muted);
+  }
+
+  .result {
+    grid-area: result;
+    display: grid;
+  }
+
+  .result .value {
+    font-family: var(--font-display);
+    font-size: var(--type-step-2);
+    line-height: var(--type-leading-tight);
+  }
+
+  .stack {
+    grid-area: stack;
+  }
+</style>

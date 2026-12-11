@@ -1,0 +1,51 @@
+---
+import Block from './Block.astro';
+import type { Profile } from '../content/schemas';
+
+interface Props {
+  stack: Profile['stack'];
+}
+const { stack } = Astro.props;
+---
+
+<Block id="stack">
+  <h2 class="heading label">What I build</h2>
+  <ul role="list" class="areas">
+    {
+      stack.map((area) => (
+        <li class="area">
+          <h3 class="area-title">{area.title}</h3>
+          <p class="muted">{area.body}</p>
+          <p class="tags label">{area.tags.join(' · ')}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Block>
+
+<style>
+  .heading {
+    margin-block-end: var(--space-5);
+    color: var(--color-ink-muted);
+  }
+
+  .areas {
+    display: grid;
+    grid-template-columns: var(--grid-stack-columns);
+    gap: var(--space-5) var(--space-6);
+  }
+
+  .area {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+
+  .area-title {
+    font-size: var(--type-step-2);
+  }
+
+  .tags {
+    color: var(--color-ink);
+  }
+</style>

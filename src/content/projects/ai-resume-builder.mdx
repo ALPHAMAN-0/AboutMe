@@ -1,0 +1,60 @@
+---
+title: "AI résumé builder"
+order: 4
+block: "case-products"
+summary: "Scores a résumé from 0 to 100 against a job, lists the missing keywords and drafts a summary with Claude. Runs in the browser."
+description: "An AI résumé builder: an ATS-style score from 0 to 100 against a job description, the missing keywords and a summary drafted by Claude."
+kind: "product"
+year: "[[year built]]"
+status: "Live demo"
+stack: ["React", "TypeScript", "Zustand", "Claude"]
+problem: "A job seeker rarely sees how a résumé reads against one specific job before sending it."
+result:
+  value: "0 to 100"
+  label: "ATS-style score against a job description, with no backend"
+  source: "ai-dev.html (scripts/build_case_pages.py) and index.html on main; the live demo"
+cover: "../../assets/projects/ai-resume-builder/builder.png"
+coverAlt: "The résumé builder: a form on the left, the résumé in the middle and an ATS score of 98 out of 100 on the right"
+links:
+  - label: "Open the live demo"
+    href: "https://alphaman-0.github.io/AI_Resume_Builder/"
+---
+
+## Problem
+
+Many résumés pass through an applicant tracking system (ATS) before a person reads them. A job seeker rarely sees how their résumé reads against one specific job.
+
+The résumé builder answers that in the browser. You fill in a form and paste a job description. You get a score from 0 to 100 and a list of the keywords the job asks for that your résumé is missing. The app also drafts a summary with Claude.
+
+## Architecture
+
+The app is React and TypeScript, with Zustand for state. There is no backend. Everything runs in the browser.
+
+The score is a heuristic, and the app says so. It does not promise that every ATS will parse a résumé the same way. The 100 points split like this:
+
+- **Section coverage, 20.** Experience, education, skills and projects are all there.
+- **Action verbs, 20.** Bullet points start with what you did.
+- **Quantified results, 20.** The bullets hold numbers, not only duties.
+- **Contact and keywords, 15 + 15.** Contact details, and the job's keywords found in the text.
+- **Format and length, 10.** A length and layout an ATS can read.
+
+The keyword match compares the résumé with the pasted job description and shows what is missing. The editor also offers a choice of templates and a PDF download.
+
+![Part of the résumé preview beside the score panel: 98 out of 100, grade A, with points for each part](../../assets/projects/ai-resume-builder/score-panel.png)
+
+## Impact
+
+The builder is live as a public demo on GitHub Pages, so anyone can try it.
+
+The score panel shows the points for each part, not just one number. It also says plainly that real ATS software may read a résumé differently, so the score is a guide, not a promise.
+
+- Usage: [[usage numbers]]
+- Code: [[repository link]]
+
+## Stack
+
+- React and TypeScript
+- Zustand for state
+- Claude for the drafted summary
+- GitHub Pages for the live demo
+- No backend

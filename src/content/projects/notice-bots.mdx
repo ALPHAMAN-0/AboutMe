@@ -1,0 +1,70 @@
+---
+title: "AIUB Notice Bot and Email Trucker"
+order: 2
+block: "case-bots"
+summary: "Two Telegram bots on GitHub Actions: one sorts and sums up new AIUB notices, one sends a digest of new Gmail. $0 a month."
+description: "AIUB Notice Bot and Email Trucker: two Telegram bots that run on a GitHub Actions schedule, with no server or database, for $0 a month."
+kind: "automation"
+year: "2026"
+status: "Running on a schedule"
+stack: ["Python 3.12", "GitHub Actions", "BeautifulSoup", "GitHub Models", "Telegram Bot API", "Gmail (IMAP)"]
+problem: "Checking AIUB's notices page by hand every few hours is a chore. A bot can check on a schedule and post only what is new."
+result:
+  value: "592"
+  label: "scheduled runs on GitHub Actions, at $0 a month"
+  source: "GitHub Actions run history of ALPHAMAN-0/AIUB_NOTICE_BOARD (src/assets/projects/notice-bots/run-history.png); CV ($0/month); automation.html on main"
+  asOf: "[[capture date]]"
+cover: "../../assets/projects/notice-bots/run-history.png"
+coverAlt: "GitHub Actions history for the AIUB Notice Check workflow: 592 workflow runs, the latest scheduled runs passed in 11 to 18 seconds"
+links:
+  - label: "AIUB Notice Bot on GitHub"
+    href: "https://github.com/ALPHAMAN-0/AIUB_NOTICE_BOARD"
+  - label: "Run history on GitHub Actions"
+    href: "https://github.com/ALPHAMAN-0/AIUB_NOTICE_BOARD/actions"
+---
+
+## Problem
+
+AIUB posts its notices on a web page: exam dates, holidays, results. Checking that page by hand every few hours is a chore.
+
+AIUB Notice Bot does the checking. Four times a day it reads the page, finds what is new, sorts it and sends it to Telegram. Email Trucker does a similar job for a Gmail inbox. Once an hour it sends one Telegram digest of new mail.
+
+Both bots run with no server and no database.
+
+## Architecture
+
+A scheduled GitHub Actions workflow does all the work. At the end of each run it commits its own state back to the repository. Each notice bot run has four steps:
+
+1. **Scrape.** `scraper.py` reads the notices list on AIUB's site with BeautifulSoup.
+2. **Skip what was seen.** Each notice is checked against `seen.json`, so nothing is sent twice.
+3. **Classify.** `classifier.py` asks GitHub Models to pick 1 of 8 categories and write a one-line summary.
+4. **Notify and save.** `notifier.py` sends one Telegram message per notice. Then the run commits its state.
+
+The workflow is built to fail safely:
+
+- **One run at a time.** A concurrency group makes a second run wait behind the first. Two runs never race on the saved state.
+- **No wipe on a broken page.** If a scrape finds no notices, the run stops with an error and keeps the old state. A new page layout cannot wipe the history.
+- **Flood guard.** If fifty old notices suddenly look new, the bot records them quietly instead of sending fifty messages.
+- **Heartbeat.** Each run also commits a heartbeat file. It keeps GitHub from turning the schedule off after 60 days.
+- **UTC cron.** GitHub cron runs in UTC, so each Dhaka time is written 6 hours earlier.
+
+Email Trucker opens the inbox read-only over IMAP, so it never marks mail as read. It checks at 17 minutes past each hour, away from the busy top of the hour.
+
+![The bot's README, with an example Telegram message for an exam seat plan notice](../../assets/projects/notice-bots/notice-bot-readme.png)
+
+## Impact
+
+The notice bot's run history shows 592 scheduled runs (as of [[capture date]]). Most runs finish in under 20 seconds on a fresh GitHub runner.
+
+Both bots cost $0 a month. Actions minutes are free on a public repository, and about 20 model calls a day fit the free tier of 150.
+
+- Telegram readers: [[Telegram readers or subscribers]]
+- Email Trucker code: [[Email Trucker repository link, or "private"]]
+
+## Stack
+
+- Python 3.12 and BeautifulSoup for the scraper
+- GitHub Actions for the schedule, the runs and the saved state
+- GitHub Models for the category and the one-line summary
+- Telegram Bot API for the messages
+- Gmail over IMAP, read-only, for Email Trucker

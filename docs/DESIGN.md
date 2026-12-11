@@ -160,13 +160,15 @@ Mobile (375):
 | 4 POS card, image         |
 +---------------------------+
 | 5 bots card               |
-+-------------+-------------+
-| 6 harness   | 7 products  |
-+-------------+-------------+
++---------------------------+
+| 6 harness card            |
++---------------------------+
+| 7 products card           |
++---------------------------+
 | 8 tools card              |
 +---------------------------+
 | 9 stack (3 cards)         |
-| 10 repos 2 x 2 tiles      |
+| 10 repos (rows)           |
 | 11 about card             |
 | 12 contact card           |
 +---------------------------+
@@ -236,7 +238,7 @@ Reading each wireframe top to bottom, then left to right within a row:
 | Variant | Desktop visual order | Mobile visual order | Matches DOM 1–12 |
 |---------|----------------------|---------------------|------------------|
 | Index | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 | 1–12 in one column | yes |
-| Board | 1, (2, 3), (4, 5), (6, 7, 8), 9, (10, 11), 12 | 1, 2, 3, 4, 5, (6, 7), 8, 9–12 | yes |
+| Board | 1, (2, 3), (4, 5), (6, 7, 8), 9, (10, 11), 12 | 1–12 in one column of cards (proof facts 2 × 2 inside their card) | yes |
 | Sheet | 1, (2, 3), 4–8, (9, 10), (11, 12) | 1–12 in one column | yes |
 
 In every shared row, the left block comes earlier in the DOM. Where a focusable block shares a row

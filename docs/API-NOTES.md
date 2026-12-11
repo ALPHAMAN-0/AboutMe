@@ -91,8 +91,38 @@ import { getViteConfig } from 'astro/config';
 export default getViteConfig({ test: { /* options */ } });
 ```
 
-**Not found in the docs:** the non-interactive `create astro` flags and the exact schema-error
-message format. Settle both in slice 4a from the CLI's `--help` and a deliberate bad entry.
+**Verified in slice 4a (2026-12-11).**
+
+- The project was scaffolded by hand, so the `create astro` flags were not needed.
+- A bad entry fails `astro build` with a readable message that names the collection, the entry, the
+  field and the schema's own message, then the file:
+  `[InvalidContentEntryDataError] cursors → planner data does not match collection schema.` /
+  `color: color must name a --cursor-<role> token, e.g. "cursor-planner"` / `…/src/content/cursors.json`.
+- A single-entry collection (`profile`) is a `file()` collection with one record. The home page
+  throws at build time unless there is exactly one record, and a unit test checks the file.
+- Images in content: the schema is a function, `schema: ({ image }) => z.object({ cover: image() })`,
+  and `cover` is a path relative to the entry file. `<Image src widths={[…]} sizes="…" alt>` from
+  `astro:assets` writes `srcset`, `width`, `height`, `loading="lazy"` and `decoding="async"`
+  (`widths` needs `sizes`).
+- `astro preview` in Astro 7 moves itself to the background when it has no terminal and has
+  `stop`, `status` and `logs` subcommands plus a lock file. Test runners read that as the server
+  exiting, so Playwright serves `dist/` with `scripts/serve-dist.mjs` instead.
+
+## Tooling (npm registry and docs, 2026-12-11)
+
+| Package | Version | Note |
+|---------|---------|------|
+| `typescript` | 6.0.3 | `typescript-eslint` 8.75 accepts `>=4.8.4 <6.1.0`; `@astrojs/check` accepts `^5 \|\| ^6` |
+| `eslint` / `@eslint/js` | 10.16.0 / 10.0.1 | Flat config with `defineConfig` from `eslint/config` |
+| `typescript-eslint` | 8.75.0 | `tseslint.configs.recommended` inside `extends` |
+| `eslint-plugin-astro` | 3.2.3 | `...eslintPluginAstro.configs.recommended`; peers on `typescript-eslint` are optional |
+| `@vitest/coverage-v8` | 5.1.2 | Peer `vitest` 5.1.2 |
+| `@types/node` | 22.20.8 | For tests and config files |
+| `@fontsource-variable/newsreader` | 5.3.1 | Family `'Newsreader Variable'`; `opsz.css` adds the optical-size axis |
+| `@fontsource-variable/hanken-grotesk` | 5.3.1 | Family `'Hanken Grotesk Variable'` |
+
+Fontsource CSS is imported in `src/layouts/Base.astro`; Vite copies the `woff2` files into
+`dist/_astro`, so fonts are self-hosted with no third-party request.
 
 ## GSAP
 

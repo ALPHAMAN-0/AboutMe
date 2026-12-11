@@ -1,0 +1,113 @@
+/* Element styles (ADR-0012): tokens only, no raw values. Loads after tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-text);
+  font-size: var(--type-step-0);
+  line-height: var(--type-leading-text);
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-selection);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--type-weight-display);
+  letter-spacing: var(--type-tracking-display);
+  line-height: var(--type-leading-snug);
+  text-wrap: balance;
+}
+
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  padding: 0;
+  list-style: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration-thickness: var(--size-hairline);
+  text-underline-offset: 0.18em;
+  transition: text-decoration-color var(--duration-hover);
+}
+
+a:hover {
+  text-decoration-thickness: var(--size-focus);
+}
+
+:focus-visible {
+  outline: var(--size-focus) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
+.label {
+  font-family: var(--font-label);
+  font-size: var(--type-step--1);
+  font-weight: var(--type-weight-label);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--color-ink-muted);
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  inset-block-start: var(--space-4);
+  z-index: var(--layer-overlay);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.visually-hidden,
+.skip-link:not(:focus) {
+  position: absolute;
+  width: var(--size-hairline);
+  height: var(--size-hairline);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A variant's headline copy: rendered for every variant, shown only for the active one (ADR-0010). */
+[data-copy] {
+  display: none;
+}

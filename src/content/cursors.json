@@ -1,0 +1,7 @@
+[
+  { "id": "planner", "name": "Planner", "role": "planner", "color": "cursor-planner", "speed": 1 },
+  { "id": "architect", "name": "Architect", "role": "architect", "color": "cursor-architect", "speed": 1 },
+  { "id": "designer", "name": "Designer", "role": "designer", "color": "cursor-designer", "speed": 1 },
+  { "id": "writer", "name": "Writer", "role": "writer", "color": "cursor-writer", "speed": 1 },
+  { "id": "reviewer", "name": "Reviewer", "role": "reviewer", "color": "cursor-reviewer", "speed": 1 }
+]

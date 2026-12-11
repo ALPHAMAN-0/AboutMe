@@ -1,0 +1,32 @@
+[
+  {
+    "id": "freelance-engineer",
+    "kind": "work",
+    "title": "Freelance Software Engineer, Backend and Full-Stack",
+    "org": "Freelance, remote",
+    "start": "2025",
+    "end": "Present",
+    "summary": "Built and deployed a production Pharmacy POS for Nasema Pharmacy, live on the shop counter: billing, inventory, role-based access, invoicing and reporting on Node.js and MongoDB. Shipped two free web tools for local businesses, a stock audit app backed by Google Sheets and a multi-business invoice generator, with real business data behind access control. I use Claude Code, Cursor and GitHub Copilot daily, and check model output for correctness and edge cases before merging.",
+    "order": 1
+  },
+  {
+    "id": "independent-projects",
+    "kind": "work",
+    "title": "Independent and open-source projects",
+    "org": "Independent",
+    "start": "2023",
+    "end": "2025",
+    "summary": "Designed and shipped full-stack and AI projects alongside a computer science degree: e-commerce, automation and developer tooling.",
+    "order": 2
+  },
+  {
+    "id": "bsc-cse-aiub",
+    "kind": "education",
+    "title": "BSc in Computer Science and Engineering",
+    "org": "American International University-Bangladesh (AIUB)",
+    "start": "[[BSc start year]]",
+    "end": "2026",
+    "summary": "Computer science degree at AIUB, graduated in 2026. Certificates alongside it: Meta Front-End Developer (Coursera), Google Generative AI Fundamentals, and HackerRank Problem Solving and SQL.",
+    "order": 3
+  }
+]

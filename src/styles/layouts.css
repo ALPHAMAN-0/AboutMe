@@ -1,0 +1,182 @@
+/*
+ * Layout variants (ADR-0010, ADR-0012). One block per variant, in the order of layouts.json.
+ * Each block: 1) size tokens and grids on :root[data-variant], with the mobile layout and
+ * --cast-size in a media query; 2) paint tokens on :root[data-variant] and [data-hold];
+ * 3) the rule that shows the variant's headline copy.
+ * Every variant keeps visual reading order equal to DOM order (DESIGN.md §1.4).
+ * The mobile breakpoint (47.99rem) is repeated in each block; a unit test keeps the copies equal.
+ */
+
+/* ---------- Index: an editorial list (default) ---------- */
+:root[data-variant='index'] {
+  --size-page: 72rem;
+  --type-hero: var(--type-step-6);
+  --type-case-title: var(--type-step-2);
+  --font-case-title: var(--font-display);
+  --space-block: var(--space-6) 0;
+  --space-grid: 0 var(--space-7);
+  --size-block-border: 1px 0 0;
+  --size-thumb-width: 7.5rem;
+  --size-thumb-ratio: 4 / 3;
+  --grid-columns: minmax(0, 2fr) minmax(0, 1fr);
+  --grid-areas:
+    'masthead masthead' 'hero hero' 'proof proof' 'case-pos case-pos' 'case-bots case-bots'
+    'case-harness case-harness' 'case-products case-products' 'case-tools case-tools'
+    'stack stack' 'repos about' 'contact contact';
+  --grid-proof-columns: repeat(4, minmax(0, 1fr));
+  --grid-stack-columns: repeat(3, minmax(0, 1fr));
+  --grid-repos-columns: minmax(0, 1fr);
+  --grid-entry-columns: 3rem var(--size-thumb-width) minmax(0, 1fr) 13rem;
+  --grid-entry-areas: 'num thumb title result' 'num thumb summary result' 'num thumb stack result';
+  --grid-entry-rows: auto auto 1fr;
+  --grid-hero-columns: minmax(0, 1fr) auto;
+  --grid-hero-areas: 'eyebrow eyebrow' 'title title' 'lede actions';
+}
+
+:root[data-variant='index'],
+[data-hold='index'] {
+  --color-paper: #eef0f3;
+  --color-surface: transparent;
+  --color-accent: #1f4fd8;
+  --color-focus: #1f4fd8;
+  --color-rule: rgb(21 23 27 / 0.14);
+  --color-block-border: rgb(21 23 27 / 0.14);
+  --shadow-block: none;
+  --radius-block: 0;
+}
+
+:root[data-variant='index'] [data-copy='index'] {
+  display: inline;
+}
+
+@media (max-width: 47.99rem) {
+  :root[data-variant='index'] {
+    --cast-size: 3;
+    --space-block: var(--space-5) 0;
+    --size-thumb-width: 6rem;
+    --grid-columns: minmax(0, 1fr);
+    --grid-areas:
+      'masthead' 'hero' 'proof' 'case-pos' 'case-bots' 'case-harness' 'case-products' 'case-tools'
+      'stack' 'repos' 'about' 'contact';
+    --grid-proof-columns: repeat(2, minmax(0, 1fr));
+    --grid-stack-columns: minmax(0, 1fr);
+    --grid-entry-columns: 2.25rem minmax(0, 1fr);
+    --grid-entry-areas: 'num thumb' 'num title' 'num summary' 'num stack' 'num result';
+    --grid-entry-rows: auto;
+    --grid-hero-columns: minmax(0, 1fr);
+    --grid-hero-areas: 'eyebrow' 'title' 'lede' 'actions';
+  }
+}
+
+/* ---------- Board: a design board of artboards ---------- */
+:root[data-variant='board'] {
+  --size-page: 80rem;
+  --type-hero: var(--type-step-5);
+  --type-case-title: var(--type-step-2);
+  --font-case-title: var(--font-display);
+  --space-block: var(--space-6);
+  --space-grid: var(--space-5);
+  --size-block-border: 0;
+  --size-thumb-width: 100%;
+  --size-thumb-ratio: 16 / 10;
+  --grid-columns: repeat(3, minmax(0, 1fr));
+  --grid-areas:
+    'masthead masthead masthead' 'hero hero proof' 'case-pos case-pos case-bots'
+    'case-harness case-products case-tools' 'stack stack stack' 'repos repos about'
+    'contact contact contact';
+  --grid-proof-columns: minmax(0, 1fr);
+  --grid-stack-columns: repeat(3, minmax(0, 1fr));
+  --grid-repos-columns: repeat(2, minmax(0, 1fr));
+  --grid-entry-columns: minmax(0, 1fr);
+  --grid-entry-areas: 'num' 'thumb' 'title' 'summary' 'stack' 'result';
+  --grid-entry-rows: auto;
+  --grid-hero-columns: minmax(0, 1fr);
+  --grid-hero-areas: 'eyebrow' 'title' 'lede' 'actions';
+}
+
+:root[data-variant='board'],
+[data-hold='board'] {
+  --color-paper: #e3e7ec;
+  --color-surface: #f7f5ef;
+  --color-accent: #1f4fd8;
+  --color-focus: #1f4fd8;
+  --color-rule: rgb(21 23 27 / 0.12);
+  --color-block-border: transparent;
+  --shadow-block: 0 1px 0 rgb(21 23 27 / 0.08), 0 12px 28px -16px rgb(21 23 27 / 0.25);
+  --radius-block: 2px;
+}
+
+:root[data-variant='board'] [data-copy='board'] {
+  display: inline;
+}
+
+@media (max-width: 47.99rem) {
+  :root[data-variant='board'] {
+    --cast-size: 3;
+    --space-block: var(--space-5);
+    --space-grid: var(--space-4);
+    --grid-columns: repeat(2, minmax(0, 1fr));
+    --grid-areas:
+      'masthead masthead' 'hero hero' 'proof proof' 'case-pos case-pos' 'case-bots case-bots'
+      'case-harness case-harness' 'case-products case-products' 'case-tools case-tools'
+      'stack stack' 'repos repos' 'about about' 'contact contact';
+    --grid-proof-columns: repeat(2, minmax(0, 1fr));
+    --grid-stack-columns: minmax(0, 1fr);
+    --grid-repos-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Sheet: a specification sheet ---------- */
+:root[data-variant='sheet'] {
+  --size-page: 80rem;
+  --type-hero: var(--type-step-4);
+  --type-case-title: var(--type-step-1);
+  --font-case-title: var(--font-text);
+  --space-block: var(--space-4) 0;
+  --space-grid: 0 var(--space-6);
+  --size-block-border: 1px 0 0;
+  --size-thumb-width: 3.5rem;
+  --size-thumb-ratio: 1;
+  --grid-columns: minmax(0, 5fr) minmax(0, 7fr);
+  --grid-areas:
+    'masthead masthead' 'hero proof' 'case-pos case-pos' 'case-bots case-bots'
+    'case-harness case-harness' 'case-products case-products' 'case-tools case-tools'
+    'stack repos' 'about contact';
+  --grid-proof-columns: repeat(2, minmax(0, 1fr));
+  --grid-stack-columns: minmax(0, 1fr);
+  --grid-repos-columns: minmax(0, 1fr);
+  --grid-entry-columns: 2.5rem var(--size-thumb-width) minmax(0, 1.1fr) minmax(0, 1.8fr) minmax(0, 1fr) 10rem;
+  --grid-entry-areas: 'num thumb title summary stack result';
+  --grid-entry-rows: auto;
+  --grid-hero-columns: minmax(0, 1fr);
+  --grid-hero-areas: 'eyebrow' 'title' 'lede' 'actions';
+}
+
+:root[data-variant='sheet'],
+[data-hold='sheet'] {
+  --color-paper: #f7f5ef;
+  --color-surface: transparent;
+  --color-accent: #1c3fb0;
+  --color-focus: #1c3fb0;
+  --color-rule: rgb(21 23 27 / 0.3);
+  --color-block-border: rgb(21 23 27 / 0.3);
+  --shadow-block: none;
+  --radius-block: 0;
+}
+
+:root[data-variant='sheet'] [data-copy='sheet'] {
+  display: inline;
+}
+
+@media (max-width: 47.99rem) {
+  :root[data-variant='sheet'] {
+    --cast-size: 3;
+    --grid-columns: minmax(0, 1fr);
+    --grid-areas:
+      'masthead' 'hero' 'proof' 'case-pos' 'case-bots' 'case-harness' 'case-products' 'case-tools'
+      'stack' 'repos' 'about' 'contact';
+    --grid-proof-columns: minmax(0, 1fr) minmax(0, 1fr);
+    --grid-entry-columns: 2rem var(--size-thumb-width) minmax(0, 1fr);
+    --grid-entry-areas: 'num thumb title' 'num thumb summary' 'num thumb stack' 'num thumb result';
+  }
+}

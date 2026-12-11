@@ -1,0 +1,48 @@
+---
+import Block from './Block.astro';
+import type { Profile } from '../content/schemas';
+
+interface Props {
+  repos: Profile['repos'];
+}
+const { repos } = Astro.props;
+---
+
+<Block id="repos">
+  <h2 class="heading label">Repositories</h2>
+  <ul role="list" class="repos">
+    {
+      repos.map((repo) => (
+        <li class="repo">
+          <a class="repo-name" href={repo.href}>{repo.name}</a>
+          <p class="muted">{repo.summary}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Block>
+
+<style>
+  .heading {
+    margin-block-end: var(--space-5);
+    color: var(--color-ink-muted);
+  }
+
+  .repos {
+    display: grid;
+    grid-template-columns: var(--grid-repos-columns);
+    gap: var(--space-4) var(--space-6);
+  }
+
+  .repo {
+    display: grid;
+    gap: var(--space-1);
+    padding-block-start: var(--space-3);
+    border-block-start: var(--size-hairline) solid var(--color-rule);
+  }
+
+  .repo-name {
+    font-family: var(--font-display);
+    font-size: var(--type-step-2);
+  }
+</style>

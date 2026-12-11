@@ -1,0 +1,48 @@
+---
+import Block from './Block.astro';
+import type { Profile } from '../content/schemas';
+
+interface Props {
+  profile: Profile;
+}
+const { profile } = Astro.props;
+const firstName = profile.name.split(' ')[0] ?? profile.name;
+---
+
+<Block id="contact" as="footer">
+  <div class="contact">
+    <h2 class="cta">
+      <a href={`mailto:${profile.email}`}>Email {firstName}</a>
+    </h2>
+    <p class="address muted">{profile.email}</p>
+    <ul role="list" class="links">
+      <li><a href={profile.cv.href}>{profile.cv.label}</a></li>
+      {
+        profile.links.map((link) => (
+          <li>
+            <a href={link.href}>{link.label}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Block>
+
+<style>
+  .contact {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .cta {
+    font-size: var(--type-step-5);
+    line-height: var(--type-leading-tight);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    font-weight: var(--type-weight-label);
+  }
+</style>

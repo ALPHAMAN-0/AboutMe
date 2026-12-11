@@ -1,0 +1,59 @@
+---
+title: "Nasema Pharmacy POS"
+order: 1
+block: "case-pos"
+summary: "A point-of-sale system for Nasema Pharmacy: billing, stock by batch and expiry, invoices, reports and staff logins."
+description: "How the Nasema Pharmacy POS works: billing, stock by batch and expiry, invoices, reports and staff logins, built on Node.js and MongoDB."
+kind: "client"
+year: "[[go-live year]]"
+status: "In production"
+stack: ["Node.js", "MongoDB", "[[frontend stack]]"]
+problem: "A pharmacy counter has to sell fast, track stock that expires and keep records a regulator can check, with the right access for each kind of staff."
+result:
+  value: "Live"
+  label: "In daily use on the Nasema Pharmacy counter"
+  source: "CV (Experience: production POS, running live on the shop counter); pos.html on main"
+cover: "../../assets/projects/nasema-pos/dashboard.png"
+coverAlt: "The POS dashboard: sales and orders today, low stock, medicines expiring soon, revenue for the last 14 days and the payment mix"
+links: []
+---
+
+## Problem
+
+A pharmacy counter does several jobs at once. It has to find a medicine fast and take payment. It has to know which batches are close to expiry. Every sale needs a receipt, and the records have to stand up to a regulatory check. Not every member of staff should see or change everything.
+
+Nasema Pharmacy needed one web app for all of this. I built it and deployed it, and it runs live on the shop counter.
+
+![The sell screen: medicines with price and stock, the cart, and four ways to pay](../../assets/projects/nasema-pos/sell-screen.png)
+
+## Architecture
+
+The backend is Node.js with MongoDB. It holds the API and the data behind billing, stock, invoices and reports.
+
+- **The sale.** Staff search by brand, generic name or barcode, build the cart, then take cash, bKash, Nagad or card.
+- **Stock by batch.** Every batch carries its expiry date. Stock near expiry turns amber. Stock past it turns red.
+- **Medicine records.** Each medicine has a brand, generic name, strength, pack size, rack, cost and sale price, a low-stock level and a prescription flag.
+- **Invoices and receipts.** Each sale gets a numbered invoice with its payment method. A refund stays on the record. The printed receipt shows the pharmacy's drug licence number, the items, the payment method and the owner's footer line.
+- **Staff logins.** Admin, pharmacist, support and inventory staff each have their own login. Role-based access decides what each one can do.
+- **Audit log.** One page records every change, for regulatory checks.
+- **Reports.** Sales, expiry, stock value and regulatory reports for any range of days.
+
+The owner sets the expiry alert window, the tax rate and the receipt footer from a settings page.
+
+![The inventory list by batch, with expiry dates marked in amber and red](../../assets/projects/nasema-pos/inventory.png)
+
+## Impact
+
+The POS is in production. It runs live on the Nasema Pharmacy counter and is used every day. Billing, stock, prescriptions, invoices and reports sit in one app, with a login for each kind of staff.
+
+- Go-live: [[go-live date]]
+- Scale: [[scale numbers, e.g. medicines in stock, invoices per day, staff accounts]]
+- Effect on the pharmacy: [[impact on the pharmacy]]
+
+## Stack
+
+- Backend: Node.js and MongoDB
+- Access: role-based logins for four kinds of staff, plus an audit log
+- Payments recorded: cash, bKash, Nagad and card
+- Frontend: [[frontend stack]]
+- Hosting: [[hosting]]

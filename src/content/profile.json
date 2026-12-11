@@ -1,0 +1,89 @@
+[
+  {
+    "id": "siam",
+    "name": "Siam Hossain",
+    "role": "Full-stack and AI engineer",
+    "location": "Dhaka, Bangladesh",
+    "headline": "Full-stack and AI engineer in Dhaka",
+    "eyebrow": "BSc CSE, AIUB 2026 · open to full-time roles",
+    "lede": "Full-stack apps, AI features and the harness around AI agents: loops, tools, memory and approval gates. My point-of-sale system runs the counter at Nasema Pharmacy.",
+    "email": "siam.cse.aiub@gmail.com",
+    "cv": { "href": "/Siam-Hossain-CV.pdf", "label": "Download CV" },
+    "links": [
+      { "label": "GitHub", "href": "https://github.com/ALPHAMAN-0" },
+      { "label": "LinkedIn", "href": "https://www.linkedin.com/in/siamhossain4/" }
+    ],
+    "proof": [
+      {
+        "value": "In production",
+        "label": "Pharmacy POS at Nasema Pharmacy",
+        "detail": "Node.js, MongoDB",
+        "source": "CV (Experience: Nasema Pharmacy POS, running live on the shop counter); index.html hero on main"
+      },
+      {
+        "value": "592",
+        "label": "AIUB Notice Bot, $0 a month",
+        "detail": "Scheduled runs on GitHub Actions",
+        "source": "GitHub Actions run history of ALPHAMAN-0/AIUB_NOTICE_BOARD (screenshot src/assets/projects/notice-bots/run-history.png); CV ($0/month); index.html hero on main",
+        "asOf": "[[capture date]]"
+      },
+      {
+        "value": "Agent harness",
+        "label": "Sleep Loop asks before it merges",
+        "detail": "Open source",
+        "source": "Sleep Loop README on GitHub (screenshot src/assets/projects/ai-harness/sleep-loop-readme.png); index.html hero on main"
+      },
+      {
+        "value": "2,000+",
+        "label": "Problems solved",
+        "detail": "LeetCode, Codeforces and HackerRank, on Codolio",
+        "source": "CV (Achievements); Codolio profile babaYagaa; index.html hero and About on main",
+        "asOf": "[[capture date]]"
+      }
+    ],
+    "stack": [
+      {
+        "title": "Full stack",
+        "body": "Node.js, TypeScript, React and Angular over PostgreSQL or MongoDB, shipped with Docker and GitHub Actions. Every route in ParcelFlow API checks sign-in, then role, then the request body.",
+        "tags": ["Node.js", "TypeScript", "React", "Angular", "PostgreSQL", "MongoDB", "Docker", "GitHub Actions"]
+      },
+      {
+        "title": "AI engineering",
+        "body": "Function calling, RAG over documents and LLM summaries, in FastAPI or in the browser.",
+        "tags": ["OpenAI", "Claude", "LangChain", "FastAPI", "Python", "GitHub Models"]
+      },
+      {
+        "title": "AI harness",
+        "body": "Loops with tools, memory, a checker and a human approval gate. Claude Code, Cursor and GitHub Copilot daily.",
+        "tags": ["Agent loops", "Memory", "Checker agents", "Approval gates", "Claude Code", "Cursor", "GitHub Copilot"]
+      }
+    ],
+    "repos": [
+      {
+        "name": "ParcelFlow API",
+        "summary": "Three roles, a strict status flow and an audit trail",
+        "href": "https://github.com/ALPHAMAN-0/ParcelFlowApi"
+      },
+      {
+        "name": "Bhorsha database",
+        "summary": "13 PostgreSQL 16 tables, rules enforced in the database",
+        "href": "https://github.com/ALPHAMAN-0/Backend_DB_Bhorsha"
+      },
+      {
+        "name": "CV management",
+        "summary": "One profile, a tailored CV per position, in .NET 10",
+        "href": "https://github.com/ALPHAMAN-0/CV_Management"
+      },
+      {
+        "name": "School ERP",
+        "summary": "3,000+ students, 8 roles, 12 modules from one spec",
+        "href": "https://github.com/ALPHAMAN-0/ERP_Primary_School"
+      }
+    ],
+    "about": "I studied computer science at AIUB and started taking client work in 2025. I like schemas, roles and audit trails, and the checks that keep an AI agent on track. I am in Dhaka, UTC+6, and open to full-time, remote and contract work.",
+    "site": {
+      "title": "Siam Hossain: full-stack and AI engineer in Dhaka",
+      "description": "Siam Hossain, full-stack and AI engineer in Dhaka: a pharmacy POS in daily use, bots on GitHub Actions and harnesses for AI agents."
+    }
+  }
+]

@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" description="This page does not exist. Go back to the home page." noindex>
+  <main id="content" class="missing">
+    <p class="label muted">404</p>
+    <h1 class="title">This page does not exist.</h1>
+    <p><a href="/">Back to the home page</a></p>
+  </main>
+</Base>
+
+<style>
+  .missing {
+    display: grid;
+    gap: var(--space-4);
+    max-width: var(--size-case-cover);
+    margin-inline: auto;
+    padding: var(--space-9) var(--space-page);
+  }
+
+  .title {
+    font-size: var(--type-step-5);
+  }
+</style>

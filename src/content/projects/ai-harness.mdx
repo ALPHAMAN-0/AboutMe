@@ -1,0 +1,60 @@
+---
+title: "AI harness projects"
+order: 3
+block: "case-harness"
+summary: "Sleep Loop, Gridwise and a Claude Code workflow: the loop, tools, memory, checks and approval gate around a model."
+description: "Agent harness work by Siam Hossain: Sleep Loop repairs code overnight and asks before it merges, Gridwise checks an LLM's plan, and a Claude Code workflow."
+kind: "harness"
+year: "[[years]]"
+status: "Open source"
+stack: ["Python", "Claude Code", "LLM agents"]
+problem: "A model's output is a draft. Without a loop, checks and a person's sign-off, an agent can ship broken code or a plan that breaks a hard limit."
+result:
+  value: "Asks first"
+  label: "Sleep Loop pings a person to merge instead of shipping on its own"
+  source: "Sleep Loop README on GitHub (src/assets/projects/ai-harness/sleep-loop-readme.png); index.html hero and ai-dev.html on main"
+cover: "../../assets/projects/ai-harness/sleep-loop-readme.png"
+coverAlt: "Sleep Loop's README: a vision doc, the automation and a skill doc feed the loop, which uses memory and a target, with a fleet as another shape"
+links:
+  - label: "Sleep Loop on GitHub"
+    href: "https://github.com/ALPHAMAN-0/Sleep_Loop"
+  - label: "Gridwise on GitHub"
+    href: "https://github.com/ALPHAMAN-0/Gridwise_LLM_Energy_Optimizer"
+  - label: "Claude Code workflow on GitHub"
+    href: "https://github.com/ALPHAMAN-0/6_claude_code_Slash"
+---
+
+## Problem
+
+I treat a model's output as a draft. An agent left alone can ship code that looks right and is not. An LLM can propose a plan that breaks a hard limit.
+
+The answer is the harness: the part around the model. It is the loop, the tools, the memory, the checks and the gate a person signs off. These three projects are about that part.
+
+## Architecture
+
+**Sleep Loop** is a closed, self-learning loop. It repairs a broken `slugify()` function while you sleep. It learns from every failed attempt. When it has a fix, it pings you to merge instead of shipping on its own. You start it with `python3 loop.py`.
+
+- Maker and checker agents: one proposes a fix, the other checks it.
+- Memory carries what failed from one attempt to the next.
+- A vision doc sets the goal. A skill doc and the automation feed the loop.
+- A human approval gate sits at the end. Nothing merges until a person says yes.
+- The README also sketches a fleet, another shape for the same loop.
+
+**Gridwise** turns an operator's notes into checked rules. Then it plans the cheapest day of campus energy. Before a solver runs the plan, Gridwise checks the LLM's output against hard limits.
+
+**Claude Code workflow** shows the same idea inside Claude Code. A slash command sends a subagent to research. Then a skill formats what it found.
+
+## Impact
+
+- Sleep Loop asks before it merges. It can retry through the night, but a person keeps the final say.
+- Gridwise checks an LLM's plan against hard limits before the solver runs it.
+- All three projects are open source on GitHub.
+- I bring the same habit to daily work with Claude Code, Cursor and GitHub Copilot. I check model output for correctness and edge cases before it merges.
+- Measured result: [[a measured result, e.g. Sleep Loop runs or repairs]]
+
+## Stack
+
+- Python for Sleep Loop and Gridwise
+- Maker and checker agents, memory and a human approval gate in Sleep Loop
+- An LLM for the rules and a solver for the plan in Gridwise, with checks in between
+- Claude Code slash commands, subagents and skills, written in Markdown

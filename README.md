@@ -1,137 +1,132 @@
 # Siam Hossain — Portfolio
 
-The personal site of **Siam Hossain**, a full-stack and AI engineer in Dhaka who also builds
-harnesses for AI agents. It is a **static site in plain HTML, CSS and JavaScript**: no framework,
-no build step, nothing to install.
+The portfolio of **Siam Hossain**, a full-stack and AI engineer in Dhaka. It is an **Astro static
+site** (TypeScript strict, MDX case studies, content collections validated by Zod). It has no server
+and no database. The home page presents the profile, six case studies, the experience and the
+contact action. Each case study has its own page. The owner's content lives in JSON and MDX files
+under `src/content/`.
 
-🌐 **Live:** <https://alphaman-0.github.io/AboutMe/>
+The Swarm Rebuild, a cast of labelled cursors that rebuilds the home page into one of three layouts,
+is planned for slices 4b to 4f. It is not built yet. See [docs/PLAN.md](docs/PLAN.md).
 
----
-
-## Pages
-
-| Page | What it shows |
-|------|---------------|
-| `index.html` | The hub, one section per screen: hero · client work (Nasema Pharmacy POS, stock audit, invoices) · two personal products · a statement · automation bots · full stack, AI engineering and AI harness · public repositories · about · contact |
-| `pos.html` | Pharmacy POS case study: how a sale moves through the system, medicine records and receipts, what runs underneath |
-| `automation.html` | AIUB Notice Bot and Email Trucker: the four steps of a run, the cron schedule, questions about failure and cost |
-| `ecommerce.html` | MegaBazar storefront: four pages of the store and what it taught me (plus ShoeVista) |
-| `ai-dev.html` | AI résumé builder and its ATS score, then AI harness and LLM projects (Sleep Loop, a Claude Code workflow, Gridwise) |
-| `websites.html` | The two private business tools (stock audit app, invoice generator), explained without public links |
-| `wpdev.html` | Scroll animation experiment: 52 frames painted to a canvas as you scroll (its own script) |
-
-Every page shares the same fixed nav (Work menu with every case study), the same dark closing footer
-and the same main action: **Email Siam**.
+**Status (2026-12-11):** slice 4a (content model and static pages) is built on branch
+`feat/swarm-rebuild`. The live site is still the old static site on `main`, served by GitHub Pages
+at <https://alphaman-0.github.io/AboutMe/>. The production address on Vercel is not chosen yet
+(PLAN Q6). Until then the site uses <https://aboutme-alphaman-0.vercel.app>.
 
 ---
 
-## Structure
+## Stack
+
+| Part | Version | Use |
+|------|---------|-----|
+| Astro | 7.5.0 | Static site build, no adapter |
+| @astrojs/mdx | 8.2.0 | Case-study pages written in MDX |
+| TypeScript | 6.0.3 | Strict, through `astro/tsconfigs/strict` |
+| Zod | via `astro/zod` | Schemas for the content collections |
+| @fontsource-variable/newsreader, hanken-grotesk | 5.3.1 | Self-hosted fonts, bundled at build time |
+| Vitest | 5.1.2 | Unit tests |
+| Playwright | 1.66.0 | End-to-end tests on Chromium and WebKit |
+| ESLint | 10.16.0 | Lint, with `eslint-plugin-astro` |
+| Vercel | not in the repository | Hosting and a preview per branch (ADR-0011, proposed) |
+
+Planned, not installed yet: GSAP 3.15.1 with Flip and GSDevTools, for the Swarm Rebuild (slice 4b).
+Versions and their sources are in [docs/API-NOTES.md](docs/API-NOTES.md).
+
+The site has no React and no UI framework (ADR-0008, proposed).
+
+---
+
+## Commands
+
+Node 22.24.0 is pinned in `.nvmrc`. Astro needs `>=22.23.4`.
+
+```bash
+nvm use                 # reads .nvmrc
+npm ci                  # install from the lockfile
+npm run dev             # dev server
+npm run build           # static site in dist/
+npm run check           # astro check (types and Astro files)
+npm run lint            # ESLint
+npm test                # Vitest unit tests
+npm run e2e             # Playwright, Chromium and WebKit (builds first)
+npm run size            # initial JS per page, gzip, budget 50 KB (run after build)
+npm run placeholders    # lists every [[placeholder]] in the content
+```
+
+---
+
+## Folder structure
 
 ```
 AboutMe/
-├── index.html                 # the hub (written by hand)
-├── pos.html, automation.html, ecommerce.html, ai-dev.html, websites.html
-│                              # case studies (generated, see below)
-├── wpdev.html                 # scroll-animation experiment (written by hand, own canvas script)
-├── scripts/build_case_pages.py# builds the five case pages from one template
-├── assets/                    # the design system the pages load (see below)
-├── fx/                        # the site's own motion layer over the kit (fx.css, fx.js)
-├── images/                    # portraits, screenshots, GitHub captures, share-ready sizes
-├── parmacyShop/               # Nasema Pharmacy POS screenshots (sized/ holds smaller copies)
-├── MegaBazar/                 # MegaBazar screenshots
-├── Animation/                 # 52-frame PNG sequence for wpdev.html
-├── Certificates/UNESCO.pdf    # linked from About
-├── Siam-Hossain-CV.pdf        # linked from the nav, hero and footer
-├── favicon.svg, share.jpg     # tab icon and social preview
-└── README.md
+├── astro.config.mjs        # static output, MDX, trailing slashes, site URL
+├── src/
+│   ├── content.config.ts   # the five collections and where they load from
+│   ├── content/            # the owner's content (see below)
+│   │   ├── schemas.ts      # Zod schemas, testable without Astro
+│   │   ├── profile.json, experience.json, cursors.json, layouts.json
+│   │   └── projects/*.mdx  # one case study per file
+│   ├── pages/              # index.astro (home), work/[slug].astro, 404.astro
+│   ├── layouts/Base.astro  # <html> shell, metadata, skip link
+│   ├── components/         # Masthead, Hero, Proof, CaseBlock, Block, Stack, Repos, About, Contact
+│   ├── styles/             # tokens.css, layouts.css (one block per variant), base.css
+│   └── assets/projects/    # screenshots used by case studies, processed at build time
+├── public/                 # CV PDF, certificates, favicon, robots.txt (copied as is)
+├── tests/
+│   ├── unit/               # content.test.ts, styles.test.ts (Vitest)
+│   └── e2e/static.spec.ts  # Playwright: variants, focus order, no-JS run, metadata
+├── scripts/
+│   ├── check-size.mjs      # initial JS budget
+│   ├── list-placeholders.mjs
+│   └── serve-dist.mjs      # foreground static server for the e2e run
+├── docs/                   # plan, design, spike, API notes, arc42, C4, ADRs, RTM
+├── ARCHITECTURE.md         # the structure in one page
+└── CLAUDE.md               # working rules for the coding agent
 ```
-
-### Editing the case pages
-
-The five case pages are generated. Change the copy or a section in `scripts/build_case_pages.py`,
-then run:
-
-```bash
-python3 scripts/build_case_pages.py            # all five
-python3 scripts/build_case_pages.py pos.html   # one page
-```
-
-Editing those `.html` files directly works too, but the next run of the script overwrites them.
 
 ---
 
-## Design system
+## Where the content lives
 
-The pages load a small kit from `assets/`:
+| To change | Edit | Notes |
+|-----------|------|-------|
+| Name, headline, lede, email, links, proof facts, stack cards, repositories, About text | `src/content/profile.json` | One record with id `siam`. Schema: `profileSchema` |
+| Work history and education | `src/content/experience.json` | Ordered by `order` |
+| A case study | `src/content/projects/<slug>.mdx` | Front matter, then the sections Problem, Architecture, Impact and Stack |
+| A home-page layout variant (label, tokens, headline) | `src/content/layouts.json` | Also needs a block in `src/styles/layouts.css` |
+| Cast cursors (names, roles, colours) | `src/content/cursors.json` | Colours name tokens in `tokens.css` |
+| Colours, type, spacing | `src/styles/tokens.css` | Components use tokens only |
 
-| File | Job |
-|------|-----|
-| `assets/system.css`, `assets/system.js` | tokens, grid, sections one screen tall, nav (menu panel, phone sheet), buttons, rows, footer |
-| `assets/layout/layout.css`, `layout.js` | the hero layouts (split, statement) |
-| `assets/ui/cards.css`, `base.css`, `ui.js`, `code/` | cards, panels and the live code excerpts |
-| `assets/motion/` | hover, press and focus, and the hero's entrance on load |
-| `assets/moments/` | the scroll and reveal moments: statement highlight, photo develop, pinned chapters |
-| `assets/icons/` | real tool logos (Node.js, PostgreSQL, Python, Claude …) and `icon.css` |
-| `assets/backgrounds/` | ground tokens |
-
-Page-only styling sits in an inline `<style>` block in each page.
-
-### Motion layer (`fx/`)
-
-`fx/fx.css` and `fx/fx.js` add the site's own motion on top of the kit, on every page (the kit in
-`assets/` stays untouched; see `docs/04-adr/0007-site-motion-layer-in-fx.md`):
-
-- **Page to page:** cross-document view transitions; the screenshot of a case study on the home page
-  grows into that page's hero picture.
-- **Scroll:** a progress line under the header (CSS scroll timeline), headings that rise word by word
-  out of a blur, rows and cards that rise in order, screenshots that open from a curtain, and the
-  hero picture easing back as you scroll on.
-- **Pointer:** a dot grid lit around the pointer in the hero, headline letters that gain weight near
-  the pointer (Newsreader's weight axis), the hero picture tilting, a cobalt spotlight on cards and
-  screenshots, magnetic buttons, and the footer's huge name lit where the pointer is.
-- **Home page only:** the hero kicker decodes, a facts card rotates (with a pause button), and the
-  notice bot's run plays step by step with the real time of its next scheduled run.
-- **Agents at work:** on the Sleep Loop README (home and AI tools pages, `data-fx-agents`), agent
-  cursors act out the loop's real run like collaborators on a design canvas: the maker patches
-  `slugify()`, the checker's gate fails it, each failure becomes a rule in `RULES.md`, attempt 4
-  passes and Siam approves the merge. It has a pause button and rests after two rounds.
-
-Under `prefers-reduced-motion` and without script nothing waits to appear: every hidden starting
-state needs `html.fx-on`, which `fx.js` sets only when motion is allowed. `wpdev.html` sets
-`<body data-fx-mode="lite">` so only the page-wide parts run beside its own canvas scene.
-
-- **Palette:** cool grey ground `#eef0f3`, surface `#e2e5ea`, ink `#0b0c0e`, cobalt accent `#1f2de6`; one
-  dark section, the footer.
-- **Type:** Newsreader for headings, Hanken Grotesk for text (Google Fonts).
-- **Layout:** every section is exactly one or two screens tall, on one 12-column grid with equal
-  left and right edges, at desktop, tablet and phone widths.
-- **Motion:** the hero enters once on load; links, cards and screenshots answer the pointer; each
-  page has one or two scroll moments in their own section, plus the motion layer in `fx/` (below).
-  Everything rests under reduced motion.
+Facts come from the CV and the owner's real repositories. A fact with no source is a `[[placeholder]]`.
+`npm run placeholders` lists them. A schema error fails `npm run build` and names the collection,
+the entry and the field.
 
 ---
 
-## Run locally
+## Change the website in 5 minutes
 
-No build step. Serve the folder over HTTP so the modules load:
+This section is completed in step 6 of the plan (see [docs/PLAN.md §8](docs/PLAN.md)).
 
-```bash
-python3 -m http.server 8765
-# → http://127.0.0.1:8765
-```
+---
 
 ## Deploy
 
-Static hosting of the repo root. It is live on GitHub Pages; any static host works.
+The host is Vercel, with a preview URL for each pushed branch (ADR-0011, proposed). The plan sets
+the Vercel project to run `npm run build` and serve `dist/`, with no adapter (PLAN §2.5). The
+Vercel project settings are not in the repository, so this README does not check them. The plan
+also skips production builds until the owner merges (PLAN §8). Before the merge, GitHub Pages must
+be handled, with redirect stubs or Pages turned off (PLAN §8).
 
 ---
 
-## Links
+## Documentation
 
-- GitHub — [@ALPHAMAN-0](https://github.com/ALPHAMAN-0)
-- LinkedIn — [in/siamhossain4](https://www.linkedin.com/in/siamhossain4/)
-- LeetCode — [RedApple47](https://leetcode.com/u/RedApple47/) · Codeforces —
-  [SIAM001](https://codeforces.com/profile/SIAM001) · HackerRank —
-  [BaBaYaGa_A1](https://www.hackerrank.com/profile/BaBaYaGa_A1) · Codolio —
-  [babaYagaa](https://codolio.com/profile/babaYagaa)
-- Email — <siam.cse.aiub@gmail.com>
+The docs follow the five pillars in [docs/README.md](docs/README.md):
+
+- [docs/PLAN.md](docs/PLAN.md): the approved plan, slices, requirements (SR-…) and risks.
+- [docs/DESIGN.md](docs/DESIGN.md): the design directions. Direction A, "Paste-up", was picked.
+- [docs/SPIKE.md](docs/SPIKE.md) and [docs/API-NOTES.md](docs/API-NOTES.md): the spike results and the API facts the code relies on.
+- [ARCHITECTURE.md](ARCHITECTURE.md), [docs/02-arc42](docs/02-arc42/README.md), [docs/03-c4-model](docs/03-c4-model/README.md): the architecture.
+- [docs/04-adr](docs/04-adr/README.md): the decisions.
+- [docs/05-rtm](docs/05-rtm/README.md): the requirement traceability matrix.

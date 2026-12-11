@@ -1,0 +1,56 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Hero from '../components/Hero.astro';
+import Proof from '../components/Proof.astro';
+import CaseBlock from '../components/CaseBlock.astro';
+import Stack from '../components/Stack.astro';
+import Repos from '../components/Repos.astro';
+import About from '../components/About.astro';
+import Contact from '../components/Contact.astro';
+import { CASE_BLOCKS } from '../content/schemas';
+
+const profiles = await getCollection('profile');
+const profile = profiles[0];
+if (!profile || profiles.length !== 1) {
+  throw new Error(`src/content/profile.json must hold exactly one record, found ${profiles.length}`);
+}
+const layouts = (await getCollection('layouts')).sort((a, b) => a.data.order - b.data.order);
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+if (projects.length < 3 || projects.length > 6) {
+  throw new Error(`src/content/projects needs 3 to 6 case studies, found ${projects.length}`);
+}
+if (new Set(projects.map((p) => p.data.order)).size !== projects.length) {
+  throw new Error('Two projects in src/content/projects share the same `order`');
+}
+const emptyBlock = CASE_BLOCKS.find((block) => !projects.some((p) => p.data.block === block));
+if (emptyBlock) throw new Error(`No project in src/content/projects has \`block: ${emptyBlock}\``);
+const experience = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
+const { data } = profile;
+---
+
+<Base title={data.site.title} description={data.site.description} skipTo="#hero">
+  <main id="content" class="page">
+    <Masthead profile={data} />
+    <Hero profile={data} layouts={layouts} />
+    <Proof proof={data.proof} />
+    {CASE_BLOCKS.map((block) => <CaseBlock id={block} projects={projects.filter((p) => p.data.block === block)} />)}
+    <Stack stack={data.stack} />
+    <Repos repos={data.repos} />
+    <About about={data.about} experience={experience} />
+    <Contact profile={data} />
+  </main>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    grid-template-columns: var(--grid-columns);
+    grid-template-areas: var(--grid-areas);
+    gap: var(--space-grid);
+    max-width: var(--size-page);
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-page) var(--space-9);
+  }
+</style>

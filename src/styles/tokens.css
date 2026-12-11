@@ -1,0 +1,108 @@
+/*
+ * Base design tokens (ADR-0012). Direction A, "Paste-up" (docs/DESIGN.md §2).
+ * Paint tokens start with --color-, --shadow-, --radius- or --cursor-; they may be held per block.
+ * Size tokens start with --font-, --type-, --space-, --size- or --grid-; they switch for the whole
+ * page at the click (ADR-0010). Variant overrides live in layouts.css.
+ */
+:root {
+  /* Paint: paper, ink and one accent. Contrast measured in DESIGN.md §2.1. */
+  --color-paper: #eef0f3;
+  --color-surface: transparent;
+  --color-ink: #15171b;
+  --color-ink-muted: #4f5661;
+  --color-accent: #1f4fd8;
+  --color-accent-ink: #ffffff;
+  --color-rule: rgb(21 23 27 / 0.14);
+  --color-block-border: rgb(21 23 27 / 0.14);
+  --color-guide: #7fb8e6;
+  --color-focus: #1f4fd8;
+  --color-selection: rgb(31 79 216 / 0.16);
+  --shadow-block: none;
+  --radius-block: 0;
+  --radius-control: 0;
+
+  /* Paint: the cast's inks (DESIGN.md §2.1). Tag text is white on every ink. */
+  --cursor-planner: #0a6e9e;
+  --cursor-architect: #c2361f;
+  --cursor-designer: #a8246f;
+  --cursor-writer: #1c7343;
+  --cursor-reviewer: #15171b;
+  --cursor-tag-ink: #ffffff;
+  --cursor-outline: #eef0f3;
+
+  /* Size: type. Newsreader for display, Hanken Grotesk for text and labels. */
+  --font-display: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  --font-text: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-label: var(--font-text);
+  --type-weight-display: 420;
+  --type-weight-label: 600;
+  --type-step--1: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --type-step-0: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+  --type-step-1: clamp(1.125rem, 1.07rem + 0.28vw, 1.3125rem);
+  --type-step-2: clamp(1.3125rem, 1.22rem + 0.45vw, 1.625rem);
+  --type-step-3: clamp(1.5rem, 1.35rem + 0.75vw, 2.0625rem);
+  --type-step-4: clamp(1.75rem, 1.5rem + 1.25vw, 2.625rem);
+  --type-step-5: clamp(2.125rem, 1.65rem + 2.4vw, 3.625rem);
+  --type-step-6: clamp(2.5rem, 1.7rem + 4vw, 5.25rem);
+  --type-hero: var(--type-step-6);
+  --type-case-title: var(--type-step-2);
+  --font-case-title: var(--font-display);
+  --type-leading-tight: 1.02;
+  --type-leading-snug: 1.2;
+  --type-leading-text: 1.55;
+  --type-tracking-display: -0.02em;
+  --type-tracking-label: 0.06em;
+
+  /* Size: spacing on a 4 px base. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-page: clamp(1rem, 0.4rem + 3vw, 3rem);
+  --space-block: var(--space-6) 0;
+  --space-grid: 0 var(--space-6);
+
+  /* Size: lengths. */
+  --size-page: 72rem;
+  --size-measure: 60ch;
+  --size-lede: 38ch;
+  --size-hairline: 1px;
+  --size-focus: 2px;
+  --size-focus-offset: 3px;
+  --size-block-border: 1px 0 0;
+  --size-thumb-width: 7.5rem;
+  --size-thumb-ratio: 4 / 3;
+  --size-case-cover: 52rem;
+  --size-control: 2.75rem;
+
+  /* Size: the page grid and the grids inside blocks. Variants override these in layouts.css. */
+  --grid-columns: minmax(0, 2fr) minmax(0, 1fr);
+  --grid-areas:
+    'masthead masthead' 'hero hero' 'proof proof' 'case-pos case-pos' 'case-bots case-bots'
+    'case-harness case-harness' 'case-products case-products' 'case-tools case-tools'
+    'stack stack' 'repos about' 'contact contact';
+  --grid-proof-columns: repeat(4, minmax(0, 1fr));
+  --grid-stack-columns: repeat(3, minmax(0, 1fr));
+  --grid-repos-columns: minmax(0, 1fr);
+  --grid-entry-columns: 3rem var(--size-thumb-width) minmax(0, 1fr) 13rem;
+  --grid-entry-areas: 'num thumb title result' 'num thumb summary result' 'num thumb stack result';
+  --grid-entry-rows: auto auto 1fr;
+  --grid-hero-columns: minmax(0, 1fr) auto;
+  --grid-hero-areas: 'eyebrow eyebrow' 'title title' 'lede actions';
+
+  /* CSS transition durations (director timings live in src/config/choreo.ts). */
+  --duration-hover: 120ms;
+  --duration-fade: 150ms;
+
+  /* Layers. */
+  --layer-dock: 900;
+  --layer-overlay: 1000;
+
+  /* The number of cursors (ADR-0012): 5 on desktop, 3 on mobile (set in layouts.css). */
+  --cast-size: 5;
+}
