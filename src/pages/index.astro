@@ -9,6 +9,7 @@ import Stack from '../components/Stack.astro';
 import Repos from '../components/Repos.astro';
 import About from '../components/About.astro';
 import Contact from '../components/Contact.astro';
+import Dock from '../components/Dock.astro';
 import { CASE_BLOCKS } from '../content/schemas';
 
 const profiles = await getCollection('profile');
@@ -28,6 +29,12 @@ const emptyBlock = CASE_BLOCKS.find((block) => !projects.some((p) => p.data.bloc
 if (emptyBlock) throw new Error(`No project in src/content/projects has \`block: ${emptyBlock}\``);
 const experience = (await getCollection('experience')).sort((a, b) => a.data.order - b.data.order);
 const { data } = profile;
+const cursors = await getCollection('cursors');
+// What the director needs in the browser, as JSON (escaped so no text can close the script tag).
+const swarm = JSON.stringify({
+  cast: cursors.map((c) => ({ id: c.id, name: c.data.name, role: c.data.role, color: c.data.color, speed: c.data.speed })),
+  variants: layouts.map((l) => ({ id: l.id, label: l.data.label, swatch: l.data.tokens[0] ?? 'color-paper' })),
+}).replaceAll('<', '\\u003c');
 ---
 
 <Base title={data.site.title} description={data.site.description} skipTo="#hero">
@@ -41,6 +48,9 @@ const { data } = profile;
     <About about={data.about} experience={experience} />
     <Contact profile={data} />
   </main>
+  <Dock />
+  <script type="application/json" id="swarm-data" set:html={swarm} />
+  <script src="../scripts/enhance.ts"></script>
 </Base>
 
 <style>

@@ -10,7 +10,7 @@ const { profile, layouts } = Astro.props;
 const firstName = profile.name.split(' ')[0] ?? profile.name;
 ---
 
-<Block id="hero">
+<Block id="hero" tag="headline">
   <div class="hero">
     <p class="eyebrow label">{profile.eyebrow}</p>
     <h1 class="title">

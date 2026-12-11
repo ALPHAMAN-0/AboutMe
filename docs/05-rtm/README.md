@@ -4,14 +4,17 @@ The matrix has two series:
 
 - **SR-FR and SR-NFR** (Swarm Rebuild, 41 rows). They come from [PLAN.md §10](../PLAN.md), which
   comes from the owner's brief. Slice 4a delivered 8 rows as `Implemented` and 3 as `Partial`. Slice 4b
-  made SR-FR-05, SR-FR-06, SR-FR-07 and SR-NFR-14 `Implemented`. SR-FR-20 is `Partial`. The rest
-  are `Planned` with their slice.
+  made SR-FR-05, SR-FR-06, SR-FR-07 and SR-NFR-14 `Implemented`. SR-FR-20 is `Partial`. Slice 4c made
+  SR-FR-09 and SR-FR-19 `Implemented`, and SR-FR-08, SR-FR-10, SR-FR-11, SR-FR-12, SR-NFR-04, SR-NFR-05,
+  SR-NFR-08, SR-NFR-09 and SR-NFR-12 `Partial`. The rest are `Planned` with their slice.
 - **FR and NFR** (the old static site, 18 rows). They were traced on 2026-12-06 against commit
   `dd0073c`. All are `Removed` now. Each names the SR row that replaces it, or says that nothing
   replaces it. IDs are never reused.
 
-The rows were traced on 2026-12-11 against the slice 4b working tree. The work is not committed, and some
+The rows were traced on 2026-12-11 against the slice 4c working tree. The work is not committed, and some
 files have changes that are not yet staged. Requirement IDs are stable. The Implementation column uses paths on this branch.
+Results quoted in a row (timings, frame rates, pass counts) are from the 4c run, as reported by the owner. This
+pass listed the tests with `playwright test --list` and `vitest list`. It did not run the e2e, perf or unit suites.
 
 **Status legend:** `Implemented` (code exists and does what the requirement says, as far as the slice
 goes) · `Partial` (some of it exists, or a check is missing or failing) · `Planned` (not built yet;
@@ -29,18 +32,18 @@ exists, but no check was run) · `Removed` (dropped or replaced, kept for histor
 | SR-FR-05 | `plan(before, after)` returns `move`, `type`, `restyle`, `guide` and `review` tasks | PLAN §10 | [arc42 §5](../02-arc42/05-building-block-view.md), [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/core/plan.ts`, `src/director/core/types.ts` | `tests/unit/director/plan.test.ts` (9 tests): task order, moves for changed copy first, off-screen blocks, the threshold, identical states, errors for different block sets and for a rect that is not finite | Implemented |
 | SR-FR-06 | `schedule` assigns tasks by role, distance and load, keeps dependency order and fits the budget | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/core/schedule.ts` | `tests/unit/director/schedule.test.ts` (25 tests): the six real variant changes at 1440 and 390 px (12 cases), role and fallback rules, dependency order, compression, the speed check, and a 500-layout property test | Implemented |
 | SR-FR-07 | `motion` uses Fitts's-law durations, curved Bézier paths, overshoot and seeded jitter | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/core/motion.ts`, `src/director/core/rng.ts` | `tests/unit/director/rng-motion.test.ts` (10 tests): the duration law, endpoints, overshoot bound, continuity at the settle, seeded paths, typing cadence range | Implemented |
-| SR-FR-08 | A rebuild has three beats: swarm (≤ 300 ms), build (each block flips while its cursor drags it), review. Then the cursors park, with no idle motion | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet (`src/director/`) | e2e `rebuild` (planned) | Planned, 4c |
-| SR-FR-09 | Interruption: the latest request wins, the current rebuild fast-forwards, nothing queues | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet | e2e `interrupt` (planned) | Planned, 4c |
-| SR-FR-10 | Public API `intro`, `rebuild`, `skip`, `dispose`; events `rebuild:start` and `rebuild:done` | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet (`src/director/index.ts`) | e2e `rebuild` (planned) | Planned, 4c |
-| SR-FR-11 | Actors: pointer and name tag, squash on press, selection ring, caret (25–70 ms seeded cadence), swatch popover, grid guides. All sit in one `aria-hidden`, `pointer-events: none` overlay | PLAN §10 | [DESIGN §2.2](../DESIGN.md) | Not yet (`src/director/dom/`) | e2e `rebuild`; unit for cadence (planned) | Planned, 4c |
-| SR-FR-12 | Background click, the Rebuild button and `R` rebuild into the next variant from the origin. Chips pick a specific variant. The `R` key has an on/off switch (PLAN Q5) | PLAN §10, PLAN Q5 | [DESIGN §1.1](../DESIGN.md) | Not yet | e2e `triggers` (planned) | Planned, 4c, 4d |
+| SR-FR-08 | A rebuild has three beats: swarm (≤ 300 ms), build (each block flips while its cursor drags it), review. Then the cursors park, with no idle motion | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md), [arc42 §6](../02-arc42/06-runtime-view.md) | `src/director/index.ts` (`rebuild`, `finish`), `src/director/dom/timeline.ts`, `src/director/core/schedule.ts` (the beats) | `tests/e2e/rebuild.spec.ts`: "a click switches the variant ... inside the budget" (within 3.1 s), "blocks hold their place", "the overlay is one aria-hidden layer" (no cursor visible at the end), "nothing keeps animating after a rebuild". Gap: the swarm bound is the preset value `swarmMs` (280 ms). No test checks the beat times | Partial |
+| SR-FR-09 | Interruption: the latest request wins, the current rebuild fast-forwards, nothing queues | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/index.ts` (`rebuild`, `end`, `skip`) | `tests/e2e/rebuild.spec.ts`: "a new rebuild finishes the running one first; five fast clicks end five variants on" (the four earlier rebuilds report `interrupted: true`, and the final layout matches the reference), and "a resize during a rebuild ends it at once" | Implemented |
+| SR-FR-10 | Public API `intro`, `rebuild`, `skip`, `dispose`; events `rebuild:start` and `rebuild:done` | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/index.ts` (`createDirector`, `rebuild`, `skip`, `dispose`, `running`). The events are dispatched on `document` | `rebuild.spec.ts` reads both events and their fields (the first test, and the interruption test). `dispose()` has no test. `intro()` is not built (4d) | Partial |
+| SR-FR-11 | Actors: pointer and name tag, squash on press, selection ring, caret (25–70 ms seeded cadence), swatch popover, grid guides. All sit in one `aria-hidden`, `pointer-events: none` overlay | PLAN §10 | [DESIGN §2.2](../DESIGN.md) | `src/director/dom/actors.ts`, `src/director/dom/typing.ts`, `src/director/dom/timeline.ts`, `src/styles/director.css`, `src/styles/tokens.css` (actor tokens) | `rebuild.spec.ts` "the overlay is one aria-hidden layer that never catches the pointer". The caret cadence is unit-tested under SR-FR-07. No test checks the squash, name tags, swatch, guides or selection ring | Partial |
+| SR-FR-12 | Background click, the Rebuild button and `R` rebuild into the next variant from the origin. Chips pick a specific variant. The `R` key has an on/off switch (PLAN Q5) | PLAN §10, PLAN Q5 | [DESIGN §1.1](../DESIGN.md) | `src/components/Dock.astro` (the button), `src/scripts/enhance.ts` (the click handler) | Every e2e rebuild test clicks `[data-rebuild]`. Background click, `R` and chips are not built (4d) | Partial |
 | SR-FR-13 | On touch, background taps do not rebuild | PLAN §10 | PLAN §9, risk SR-R-08 (accidental rebuilds on touch) | Not yet | e2e `triggers` with touch (planned) | Planned, 4d |
 | SR-FR-14 | The last variant persists in `localStorage` (try/catch) and is applied before first paint. A Reset control clears it | PLAN §10 | [arc42 §8 Persistence](../02-arc42/08-crosscutting-concepts.md#persistence) | Not yet | e2e `persist` (planned) | Planned, 4d |
 | SR-FR-15 | The intro plays once in a first session (≤ 2 s) and never hides the hero. It is skipped for returning visitors, bots and `?skip=1` | PLAN §10 | [DESIGN §1.6](../DESIGN.md) | Not yet | e2e `intro` (planned) | Planned, 4d |
 | SR-FR-16 | An `aria-live="polite"` region announces "Layout changed to {label}" | PLAN §10 | [DESIGN §1.1](../DESIGN.md) | Not yet | e2e `a11y` (planned) | Planned, 4d |
 | SR-FR-17 | Reduced motion: no cursors, no director chunk, a 150 ms crossfade | PLAN §10 | [arc42 §8 Motion](../02-arc42/08-crosscutting-concepts.md#motion-and-reduced-motion) | Not yet | e2e `reduced-motion` (planned) | Planned, 4e |
 | SR-FR-18 | Mobile: 3 cursors and the same choreography, scaled to the viewport | PLAN §10 | [DESIGN §1.7](../DESIGN.md) | Not yet | e2e `mobile` (planned) | Planned, 4e |
-| SR-FR-19 | `?seed=<n>` fixes all randomness; `?skip=1` jumps to the end state | PLAN §10 | [arc42 §8 Determinism](../02-arc42/08-crosscutting-concepts.md#determinism) | Not yet | e2e, unit `parseParams` (planned) | Planned, 4c |
+| SR-FR-19 | `?seed=<n>` fixes all randomness; `?skip=1` jumps to the end state | PLAN §10 | [arc42 §8 Determinism](../02-arc42/08-crosscutting-concepts.md#determinism) | `src/scripts/params.ts`, `src/scripts/enhance.ts` (seed and `instant`), `src/director/index.ts` (seed plus one per rebuild) | `tests/unit/params.test.ts` (`parseParams`: valid, invalid and unsafe values). `rebuild.spec.ts` "?seed gives the same rebuild every time, and ?skip=1 jumps to the end": two runs with the same seed give the same `rebuild:start` summary, and `?skip=1` ends in the same task. The e2e test compares the summary, not every path | Implemented |
 | SR-FR-20 | Typed presets `brisk`, `default` and `showcase` in `src/config/choreo.ts` | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/config/choreo.ts` (`Preset` type, `defaultPreset`, `activePreset`) | `npm run check` type-checks the preset (the core's tsconfig includes it). The director tests use `defaultPreset`. No budget test for presets yet. `brisk` and `showcase` come in 4f | Partial |
 | SR-FR-21 | `?timeline` mounts GSDevTools on the current rebuild | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet (`src/director/dev/`) | e2e `devtools` (planned) | Planned, 4f |
 | SR-FR-22 | `?debug` draws task assignments and cursor paths | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet (`src/director/dev/`) | e2e `devtools` (planned) | Planned, 4f |
@@ -53,15 +56,15 @@ exists, but no check was run) · `Removed` (dropped or replaced, kept for histor
 | SR-NFR-01 | Static output, no adapter, a Vercel preview for each branch | PLAN §10 | [ADR-0008](../04-adr/0008-build-with-astro-static-output.md), [ADR-0011](../04-adr/0011-host-on-vercel-with-preview-deploys.md) | `astro.config.mjs` (no adapter), `dist/` | `npm run build` (8 pages, run on 2026-12-11). Vercel preview not checked in this pass | Partial |
 | SR-NFR-02 | TypeScript strict. Content pages ship no framework JS. No React | PLAN §10 | [ADR-0008](../04-adr/0008-build-with-astro-static-output.md) | `tsconfig.json` (`astro/tsconfigs/strict`), `package.json` (no React) | `npm run check` (0 errors, 0 warnings, 2026-12-11); `npm run size`; `tests/e2e/static.spec.ts` (no `<script>` on built pages) | Implemented |
 | SR-NFR-03 | LCP ≤ 2.0 s on mobile, throttled | PLAN §10 | [arc42 §10](../02-arc42/10-quality-requirements.md) (not yet updated) | Not yet | Lighthouse CI, perf spec (planned) | Planned, 4a, 4d, 5 |
-| SR-NFR-04 | CLS ≤ 0.02 including rebuilds; 0 after the input window | PLAN §10 | [ADR-0010](../04-adr/0010-layout-variants-as-css-data-variant.md) | Not yet | Perf spec, Lighthouse CI (planned) | Planned, 4c, 5 |
-| SR-NFR-05 | INP ≤ 150 ms; cursors move within 100 ms | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet | Perf spec (planned) | Planned, 4c, 4d |
+| SR-NFR-04 | CLS ≤ 0.02 including rebuilds; 0 after the input window | PLAN §10 | [ADR-0010](../04-adr/0010-layout-variants-as-css-data-variant.md) | `src/director/index.ts` (the switch runs in the click task), `src/styles/director.css` | `tests/e2e/rebuild.spec.ts` "no layout shift after the input window, and no long task" (Chromium): the layout shifts without recent input after the first 500 ms sum to 0. Not checked: the total CLS including the click, a rebuild on a scrolled page, and Lighthouse CI (planned, 4h, 5) | Partial |
+| SR-NFR-05 | INP ≤ 150 ms; cursors move within 100 ms | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/index.ts`, `src/director/dom/timeline.ts` | `tests/perf/rebuild.spec.ts` (Chromium, 4x CPU). It asserts the cursors move within 100 ms and the longest input event is at most 150 ms. The 4c run: about 80 ms and about 88 ms. The input figure is one event duration, not a field INP. WebKit not run | Partial |
 | SR-NFR-06 | Lighthouse Performance ≥ 95, Accessibility 100, SEO 100 | PLAN §10 | [PLAN §7](../PLAN.md) | Not yet (Lighthouse CI not set up) | Lighthouse CI (planned) | Planned, 4h, 5 |
-| SR-NFR-07 | Initial JS ≤ 50 KB gzip, not counting the lazy director chunk | PLAN §10 | [ADR-0008](../04-adr/0008-build-with-astro-static-output.md) | `scripts/check-size.mjs` | `npm run size`: 0.0 KB gzip on every built page (run on 2026-12-11). No script ships yet | Implemented |
-| SR-NFR-08 | No long task > 50 ms after load | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet | Perf spec (planned) | Planned, 4c, 5 |
-| SR-NFR-09 | 60 fps on desktop, ≥ 50 fps under 4× CPU throttling | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet | `npm run perf` (planned) | Planned, 4c, 4e, 5 |
+| SR-NFR-07 | Initial JS ≤ 50 KB gzip, not counting the lazy director chunk | PLAN §10 | [ADR-0008](../04-adr/0008-build-with-astro-static-output.md) | `scripts/check-size.mjs` | `npm run size` on the 4c build: 1.5 KB gzip on the home page (`index.html`, with `enhance.ts` and the head script), 0.1 KB on each other page. The director chunk (about 41 KiB gzip) is loaded by dynamic `import()` and is excluded by design | Implemented |
+| SR-NFR-08 | No long task > 50 ms after load | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/index.ts`, `src/director/dom/timeline.ts` | `tests/e2e/rebuild.spec.ts` "no layout shift after the input window, and no long task" (Chromium): no Long Task entry from the click on. Not checked: long tasks while the director loads, and Lighthouse CI | Partial |
+| SR-NFR-09 | 60 fps on desktop, ≥ 50 fps under 4× CPU throttling | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/dom/timeline.ts` (transform-only motion) | `tests/perf/rebuild.spec.ts` (Chromium, 4x CPU) asserts at least 50 fps and at most 5% of frames over 33 ms. The 4c run: about 60 fps. The desktop 60 fps is not asserted, and WebKit is not run. There is no `npm run perf` script yet: run `npx playwright test perf/` | Partial |
 | SR-NFR-10 | A rebuild takes ≤ 3 s at `default`; the intro takes ≤ 2 s | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet | e2e event timing, unit (planned) | Planned, 4c, 4d |
 | SR-NFR-11 | With JS off the site is complete. The director lazy-loads after first paint | PLAN §10 | [ADR-0008](../04-adr/0008-build-with-astro-static-output.md), [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/pages/`, `src/layouts/Base.astro` (no script) | `tests/e2e/static.spec.ts`, "without JavaScript" (home page complete, email and CV work, case pages return 200). The lazy-load part is verified in 4c | Implemented |
-| SR-NFR-12 | Transform-only animation; text never distorts | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | Not yet | e2e scale and style checks (planned) | Planned, 4c |
+| SR-NFR-12 | Transform-only animation; text never distorts | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/dom/timeline.ts` (Flip scale and the counter-scale on the inner wrapper), `src/styles/director.css` | `tests/e2e/rebuild.spec.ts` "text is never distorted while blocks are dragged": on every frame the inner wrapper's scale error stays at or below 0.01, on Chromium and WebKit. Not checked: that only transforms change during a run | Partial |
 | SR-NFR-13 | Keyboard and screen-reader users reach all content and actions; focus order is identical across variants | PLAN §10 | [ADR-0010](../04-adr/0010-layout-variants-as-css-data-variant.md) | `src/components/Masthead.astro` (labelled `nav`), skip link in `src/layouts/Base.astro` | Part of it is checked in 4a: `tests/e2e/static.spec.ts` (focus sequence identical in each variant). Focus styles, the live region and VoiceOver are planned | Planned, 4a, 4d, 5 |
 | SR-NFR-14 | The director core is pure and unit-tested without a DOM (≥ 90% coverage) | PLAN §10 | [ADR-0009](../04-adr/0009-gsap-flip-and-a-pure-director-for-the-swarm-rebuild.md) | `src/director/core/` (no DOM globals in lint, no DOM library in its tsconfig) | `tests/unit/director/*.test.ts` run in Node. Coverage gate of 90% on `src/director/core/**` in `vitest.config.ts`. Measured on 2026-12-11: statements and lines 100%, branches 97%. `tsc -p src/director/core/tsconfig.json` runs in `npm run check`. ESLint `no-restricted-globals` and `no-magic-numbers` apply to the core | Implemented |
 | SR-NFR-15 | No raw values in components, no tunables outside tokens and presets, no TODOs or dead code | PLAN §10 | [ADR-0012](../04-adr/0012-design-tokens-and-layout-styles-in-src-styles.md) | `src/components/`, `src/pages/`, `src/layouts/` | `tests/unit/styles.test.ts` (raw values). No `TODO`, `FIXME` or `XXX` in `src/`, `tests/`, `scripts/` (checked 2026-12-11). `npm run lint` passes (2026-12-11). Gap: no dead-code check has been run | Partial |
@@ -81,7 +84,7 @@ branch. Each names its replacement. "No replacement" means that no SR row covers
 | FR-03 | The case-study pages are rebuilt from one script | `README.md`, `CLAUDE.md` | [ADR-0003](../04-adr/0003-generate-case-study-pages-from-one-script.md) | `scripts/build_case_pages.py` (removed) | None | Removed: superseded by SR-FR-01 (content in collections, no generator) |
 | FR-04 | Every page shares the same navigation menu, the same footer and the same email action | `README.md`, `CLAUDE.md` | [§8 Page structure](../02-arc42/08-crosscutting-concepts.md#page-structure-and-templating) | Removed with the old pages | None | Removed: superseded by SR-FR-03 |
 | FR-05 | The CV can be downloaded from the navigation, the hero and the footer | `README.md`, `CLAUDE.md` | [§5](../02-arc42/05-building-block-view.md) | Removed with the old pages | None | Removed: superseded by SR-FR-03 |
-| FR-06 | A scroll-driven experiment shows 52 frames on a canvas | `README.md` | [§6 Scenario 2](../02-arc42/06-runtime-view.md#scenario-2-a-visitor-scrolls-the-scroll-animation-page) | `wpdev.html`, `Animation/` (removed) | None | Removed: dropped (PLAN Q1, approved). No replacement |
+| FR-06 | A scroll-driven experiment shows 52 frames on a canvas | `README.md` | [§6](../02-arc42/06-runtime-view.md) (old Scenario 2, removed in 4c) | `wpdev.html`, `Animation/` (removed) | None | Removed: dropped (PLAN Q1, approved). No replacement |
 | FR-07 | Creative moments load only on the pages that declare them | `README.md` | [ADR-0005](../04-adr/0005-shared-design-kit-in-assets.md) | `assets/moments/` (removed) | None | Removed: superseded by SR-FR-08 and SR-FR-15. The old moment modules are not ported |
 | FR-08 | Code excerpts on the automation page are animated UI fragments | `Inferred from code` | [§5](../02-arc42/05-building-block-view.md) | `assets/ui/` (removed) | None | Removed: not ported (PLAN §1.1). No replacement |
 | FR-09 | The AI tools page links to a live résumé builder demo and to project repositories | `Inferred from code` | [§3](../02-arc42/03-context-and-scope.md) | `ai-dev.html` (removed) | None | Removed: superseded by SR-FR-02 (the case study links the demo and repositories) |
@@ -100,18 +103,20 @@ branch. Each names its replacement. "No replacement" means that no SR row covers
 | Measure | Count |
 |---------|-------|
 | Rows in total | 59 (41 SR, 18 old) |
-| SR rows: Implemented / Partial / Planned | 12 / 4 / 25 |
+| SR rows: Implemented / Partial / Planned | 14 / 13 / 14 |
 | Old rows: Removed | 18 |
-| SR rows with a test or check in the repository (Verification column) | 14: FR-01 to FR-07, FR-20, NFR-02, NFR-07, NFR-11, NFR-14, NFR-15, NFR-17 |
+| SR rows with a test or check in the repository (Verification column) | 25: FR-01 to FR-12, FR-19, FR-20, NFR-02, NFR-04, NFR-05, NFR-07, NFR-08, NFR-09, NFR-11, NFR-12, NFR-14, NFR-15, NFR-17 |
 
 The old rows had no automated test. The new Implemented rows have a Vitest or Playwright test, or a
 script. Gitleaks and the build are run by hand and are not automated.
 
 ## Gaps
 
-- **Planned rows (25):** all slices after 4b. The DOM layer and the rebuild (SR-FR-08 to SR-FR-11 and
-  SR-FR-19) come in 4c. The triggers, persistence and intro come in 4d. Live presence (SR-FR-23) is
-  skipped (ADR-0013).
+- **Planned rows (14):** SR-FR-13 to SR-FR-18 (touch, persistence, intro, live region, reduced motion and
+  mobile; 4d and 4e), SR-FR-21 and SR-FR-22 (dev tools, 4f), SR-FR-23 (live presence, skipped by ADR-0013),
+  and SR-NFR-03, SR-NFR-06, SR-NFR-10, SR-NFR-13 and SR-NFR-16. Two of these are not changed by this pass,
+  though the 4c run gives evidence for them: SR-NFR-10 (a rebuild within 3 s; `rebuild.spec.ts` asserts it)
+  and SR-NFR-16 (the rebuild tests run on WebKit). The owner decides whether to move them.
 - **Earlier failure (slice 4b):** the 500-layout property test in `tests/unit/director/schedule.test.ts`
   failed in earlier runs of this pass, while the core and its tests were being edited. It passed in the
   last run on 2026-12-11, so SR-FR-06 is `Implemented`. Run `npm test` again before the merge.
@@ -120,9 +125,20 @@ script. Gitleaks and the build are run by hand and are not automated.
   - SR-NFR-01: the Vercel preview is not checked from the repository.
   - SR-NFR-15: no dead-code check has been run. (`npm run lint` passes; the `URL` global was added to the ESLint config for `scripts/`.)
   - SR-NFR-17: 26 placeholders are open (`npm run placeholders`). Every fact still needs a review against the CV.
-- **Not run in the 2026-12-11 pass:** `npm run e2e` (the 26 tests were listed, not run), the Vercel
-  preview, the Mermaid diagrams (not rendered), `npm audit`, `npm run check` (`astro check`) and the full
-  `npm run lint`. For slice 4b, the core's `tsc` and ESLint on the director files were run.
+  - SR-FR-08, SR-FR-10, SR-FR-11 and SR-FR-12: the gaps are in their rows. The swarm bound, `dispose()` and
+    `intro()`, the actor details, and the background click, `R` key and chips (4d).
+  - SR-NFR-04, SR-NFR-05, SR-NFR-08, SR-NFR-09 and SR-NFR-12: the numbers are headless Chromium with CPU
+    throttling, one run, with no WebKit timing and no field data. Each row names what is not checked.
+- **Not run in the 4c pass:** `npm run e2e`, `npm test`, `npx playwright test perf/` (there is no
+  `npm run perf` script), the Vercel preview, the Mermaid diagrams (not rendered), `npm audit`,
+  `npm run check` and `npm run lint`. The e2e and perf results in the rows come from the 4c run.
+  This pass listed 48 Playwright cases: 10 rebuild tests, 13 static tests and 1 perf test, on each of
+  Chromium and WebKit. The CLS test and the perf test skip on WebKit, which leaves 46 that run. It also
+  listed 49 Vitest cases.
+  The 4c brief named 12 rebuild tests and 73 unit tests. The files do not show those counts.
+- **Build in this pass:** `npm run build` wrote `dist/` and exited with status 1. The local Node is 22.23.2,
+  and Astro needs 22.23.4 or later (`.nvmrc` pins 22.24.0). `npm run size` ran on that `dist/`. The 1.5 KB
+  home page figure (SR-NFR-07) and the director chunk size come from it.
 - **Tests missing for 4a:** the projects schema has no unit test (SR-FR-01). The bad-entry build message
   is recorded in API-NOTES, but a bad entry was not built to check it.
 - **Old rows with no SR row:** FR-10 (menu sheet), NFR-03 (one-or-two-screen sections), NFR-04 (metadata),

@@ -1,0 +1,45 @@
+---
+// The layout controls (DESIGN.md §1.1): fixed to the bottom of the viewport, outside the grid, so
+// they never move. Hidden without JavaScript, shown before first paint by the head script's `js`
+// class. Slice 4d adds the variant chips, Reset, the "R key" switch and the live region.
+---
+
+<div class="dock" id="layout-controls">
+  <button type="button" class="rebuild" data-rebuild>Rebuild</button>
+</div>
+
+<style>
+  .dock {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--space-4);
+    z-index: var(--layer-dock);
+    display: none;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  :global(html.js) .dock {
+    display: flex;
+  }
+
+  .rebuild {
+    pointer-events: auto;
+    min-height: var(--size-control);
+    padding: 0 var(--space-5);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-label);
+    font-size: var(--type-step--1);
+    font-weight: var(--type-weight-label);
+    letter-spacing: var(--type-tracking-label);
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .rebuild:hover {
+    background: var(--color-accent);
+  }
+</style>

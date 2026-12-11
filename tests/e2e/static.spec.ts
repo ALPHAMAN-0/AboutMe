@@ -72,6 +72,7 @@ test.describe('without JavaScript', () => {
     await page.goto('/');
     await expect(page.locator('[data-block]')).toHaveCount(12);
     await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('[data-rebuild]')).toBeHidden();
     const email = page.locator('#hero a[href^="mailto:"]');
     await expect(email).toBeVisible();
     const cv = await page.locator('#hero a.cv').getAttribute('href');
@@ -87,12 +88,12 @@ test.describe('without JavaScript', () => {
   });
 });
 
-test('every built page ships no script and has its metadata and image attributes', async ({ page }) => {
+test('case pages ship no module script, and every page has its metadata and image attributes', async ({ page }) => {
   await page.goto('/');
   const pages = ['/', ...(await page.$$eval('[data-block^="case-"] h2 a', (links) => links.map((a) => a.getAttribute('href') ?? '')))];
   for (const path of pages) {
     await page.goto(path);
-    await expect(page.locator('script'), `${path} scripts`).toHaveCount(0);
+    if (path !== '/') await expect(page.locator('script[type="module"]'), `${path} module scripts`).toHaveCount(0);
     await expect(page.locator('h1'), `${path} h1`).toHaveCount(1);
     await expect(page, `${path} title`).toHaveTitle(/\S/);
     for (const selector of ['meta[name="description"]', 'link[rel="canonical"]', 'meta[property="og:title"]', 'meta[property="og:description"]']) {

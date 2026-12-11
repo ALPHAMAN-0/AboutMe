@@ -65,6 +65,19 @@ export interface Preset {
   roles: Record<TaskKind, readonly Role[]>;
   /** The three cursors used on narrow screens. */
   mobileCast: readonly Role[];
+  /** How the actors move and show (slice 4c): GSAP ease names, the press squash, fades, caret offset. */
+  actors: {
+    swarmEase: string;
+    travelEase: string;
+    dragEase: string;
+    parkEase: string;
+    /** The pointer's scale at the bottom of a press. */
+    pressSquash: Point;
+    /** The share of a flash, swatch or tick spent fading in, and again fading out. */
+    fadeShare: number;
+    /** Where the Writer's pointer sits from the caret while typing. */
+    caretOffset: Point;
+  };
 }
 
 interface Point {
@@ -106,6 +119,15 @@ export const defaultPreset: Preset = {
     review: ['reviewer', 'planner', 'architect'],
   },
   mobileCast: ['architect', 'designer', 'reviewer'],
+  actors: {
+    swarmEase: 'power3.out',
+    travelEase: 'power2.inOut',
+    dragEase: 'power2.inOut',
+    parkEase: 'power1.in',
+    pressSquash: { x: 1.12, y: 0.86 },
+    fadeShare: 0.3,
+    caretOffset: { x: 4, y: -6 },
+  },
 };
 
 /** The preset in use: point it at another preset to change the motion feel (slice 4f adds `brisk` and `showcase`). */

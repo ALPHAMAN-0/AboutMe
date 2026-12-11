@@ -1,7 +1,8 @@
 # C4 Level 3: Component, the Site and the Director Core
 
-This diagram zooms into two containers: the Astro site and the director core. It describes slice 4b.
-Dashed boxes and arrows are planned (slices 4c to 4f). The site's pages and components are described
+This diagram zooms into two containers: the Astro site and the director core. It describes slice 4c,
+which adds the director's DOM layer and the initial script. The triggers and persistence of the initial
+script are planned (slice 4d), and they are drawn dashed. Dev tools (4f) are not shown. The site's pages and components are described
 in [arc42 §5](../02-arc42/05-building-block-view.md). The core's key types are in
 [Level 4](04-code.md).
 
@@ -15,8 +16,9 @@ flowchart TB
         pages["<b>Pages</b><br/>[Component: Astro]<br/>Home page, case study, 404"]
         base["<b>Base Layout</b><br/>[Component: Astro]<br/>HTML shell, metadata, skip link, data-variant"]
         sections["<b>Section Components</b><br/>[Component: Astro]<br/>Masthead, Hero, Proof, CaseBlock, Stack, Repos, About, Contact"]
-        styles["<b>Styles</b><br/>[Component: CSS]<br/>Tokens, one block per variant, element styles"]
+        styles["<b>Styles</b><br/>[Component: CSS]<br/>Tokens, one block per variant, element styles, actor styles"]
         assets["<b>Assets</b><br/>[Component: images and PDF]<br/>Screenshots, CV, favicon"]
+        dock["<b>Dock</b><br/>[Component: Astro]<br/>Fixed control bar with the Rebuild button"]
     end
 
     subgraph coreBoundary ["Director core [Container: TypeScript, no DOM]"]
@@ -28,8 +30,8 @@ flowchart TB
         presets["<b>Presets</b><br/>[Component: TypeScript]<br/>Motion values in src/config/choreo.ts"]
     end
 
-    dom["<b>Director DOM Layer</b><br/>[Component: TypeScript, GSAP]<br/>Measuring, actors, timeline, createDirector() (planned, 4c)"]
-    enhance["<b>Enhance Script</b><br/>[Component: TypeScript]<br/>Triggers, persistence, lazy import (planned, 4c–4d)"]
+    dom["<b>Director DOM Layer</b><br/>[Component: TypeScript, GSAP]<br/>Measuring, actors, typing, timeline, createDirector() (built, 4c)"]
+    enhance["<b>Enhance Script</b><br/>[Component: TypeScript]<br/>Rebuild button, lazy import, ready flag (built, 4c). Triggers and persistence planned (4d)"]
 
     content -->|"Is validated by<br/>[Zod, at astro build]"| schemas
     content -->|"Is read by<br/>[getCollection]"| pages
@@ -46,16 +48,18 @@ flowchart TB
     presets -->|"Passed in as options<br/>[type import only]"| plan
     presets -->|"Passed in as the preset<br/>[type import only]"| schedule
 
-    enhance -.->|"Imports after first paint<br/>[dynamic import]"| dom
-    dom -.->|"Measures and passes LayoutState to<br/>[function call]"| plan
-    dom -.->|"Passes tasks and cast to<br/>[function call]"| schedule
+    dock -->|"Is clicked to start a rebuild, via<br/>[click handler in enhance]"| enhance
+    enhance -->|"Imports after first paint<br/>[dynamic import]"| dom
+    dom -->|"Measures and passes LayoutState to<br/>[function call]"| plan
+    dom -->|"Passes tasks and cast to<br/>[function call]"| schedule
 
     classDef c4container fill:#438dd5,stroke:#2e6295,color:#ffffff
     classDef c4component fill:#85bbf0,stroke:#5d82a8,color:#000000
     classDef c4planned fill:#85bbf0,stroke:#5d82a8,color:#000000,stroke-dasharray:5 5
-    class content,pages,sections,styles,assets,schemas,base c4component
+    class content,pages,sections,styles,assets,schemas,base,dock c4component
     class types,rng,motion,plan,schedule,presets c4component
-    class dom,enhance c4planned
+    class dom c4component
+    class enhance c4planned
     style siteBoundary fill:none,stroke:#444444,stroke-dasharray:5 5
     style coreBoundary fill:none,stroke:#444444,stroke-dasharray:5 5
 ```
@@ -71,6 +75,8 @@ flowchart TB
 | Section Components | Component | Astro | `src/components/` | The sections and blocks of the home page | Built (4a) |
 | Styles | Component | CSS | `src/styles/tokens.css`, `src/styles/layouts.css`, `src/styles/base.css` | Tokens, one block per layout variant, element styles | Built (4a) |
 | Assets | Component | Images, PDF | `src/assets/projects/`, `public/` | Case-study screenshots, the CV, favicon, `robots.txt` | Built (4a) |
+| Dock | Component | Astro, CSS | `src/components/Dock.astro` | The fixed control bar with the Rebuild button. Hidden without JavaScript. Chips, Reset and the `R` switch come in 4d | Built (4c) |
+| Director styles | Component | CSS | `src/styles/director.css`, actor tokens in `src/styles/tokens.css` | The overlay, cursors, crop marks, guides, swatch, caret, ticks, and the held and waiting block states | Built (4c) |
 
 ## Director core elements
 
@@ -84,8 +90,13 @@ flowchart TB
 | Schedule | Component | TypeScript | `src/director/core/schedule.ts` | Critical order, cursor assignment by role and finish time, dependencies, budget fit, park and swarm points | Built (4b) |
 | Presets | Component | TypeScript | `src/config/choreo.ts` | The `Preset` type and the `default` preset. `brisk` and `showcase` come in 4f | Built (4b); 4f adds two presets |
 | Core tests | Component | Vitest | `tests/unit/director/*.test.ts`, `tests/fixtures/layouts/` | Unit tests on the real layouts, a 500-layout property test, and the coverage gate | Built (4b) |
-| Director DOM Layer | Component | TypeScript, GSAP | `src/director/dom/`, `src/director/index.ts` | Measures the page, draws the actors, builds the GSAP timeline, and exposes `createDirector()` | Planned (4c) |
-| Enhance Script | Component | TypeScript | `src/scripts/enhance.ts` | Triggers, persistence, `aria-live`, reduced-motion switch, and the lazy import of the DOM layer | Planned (4c–4d) |
+| Director API | Component | TypeScript, GSAP | `src/director/index.ts` | `createDirector()`: the click task, `rebuild:start` and `rebuild:done`, the skip triggers (resize, hidden tab, a scroll after the switch), `dispose()` | Built (4c) |
+| Measure | Component | TypeScript | `src/director/dom/measure.ts` | Reads the page into a `LayoutState`: block rects, headline copy, paint | Built (4c) |
+| Actors | Component | TypeScript | `src/director/dom/actors.ts` | The one `aria-hidden` overlay: cursors, crop marks, guides, swatch, caret, typing layer, ticks | Built (4c) |
+| Typing | Component | TypeScript | `src/director/dom/typing.ts` | The typed copy over the transparent headline, one measured position per character | Built (4c) |
+| Timeline | Component | GSAP, Flip | `src/director/dom/timeline.ts` | One GSAP timeline from a `Schedule`: a Flip per moved block, counter-scaling, travel, press, typing, ticks, park | Built (4c) |
+| Enhance Script | Component | TypeScript | `src/scripts/enhance.ts` | The initial script: the Rebuild button, the lazy import of the director and the preset, `data-swarm="ready"`, and the instant switch before the director loads | Built (4c). Triggers, persistence and `aria-live` in 4d |
+| Params | Component | TypeScript | `src/scripts/params.ts` | Reads `?seed=<n>` and `?skip=1` | Built (4c) |
 
 ## Relationships
 
@@ -103,11 +114,14 @@ flowchart TB
 | Schedule | Seeded RNG | Seeds every random choice for one rebuild | Import |
 | Motion | Seeded RNG | Draws its jitter and cadence from the same generator | Import |
 | Presets | Plan, Schedule | The caller passes a preset in. The core imports only its types | Type import |
-| Enhance Script | Director DOM Layer | Imports the DOM layer after first paint (planned) | Dynamic import |
-| Director DOM Layer | Plan, Schedule | Passes measured layouts and gets tasks and steps back (planned) | Function call |
+| Dock | Enhance Script | The Rebuild button's click starts a rebuild | DOM click event |
+| Enhance Script | Director DOM Layer | Imports the director and the preset after first paint (built, 4c) | Dynamic import |
+| Director API | Plan, Schedule | Passes measured layouts, and gets tasks and a schedule back (built, 4c) | Function call |
+| Director API | Timeline | Passes the schedule, the actors and the Flip state, and gets one GSAP timeline back (built, 4c) | Function call |
+| Director styles | Actors | Style the overlay and the held and waiting blocks (built, 4c) | CSS classes and tokens |
 
 **Notes.** The core does not read `activePreset` itself. The caller reads it and passes it in. The
 core has no DOM, GSAP or clock calls. ESLint blocks the browser globals in `src/director/core/`, and
 its own `tsconfig.json` leaves out the DOM library (see [arc42 §8](../02-arc42/08-crosscutting-concepts.md)).
 
-**Evidence:** `src/pages/index.astro`, `src/layouts/Base.astro`, `src/components/`, `src/content/schemas.ts`, `src/styles/`, `src/director/core/*.ts`, `src/config/choreo.ts`, `src/director/core/tsconfig.json`, `eslint.config.js`, `tests/unit/director/*.test.ts`, `docs/PLAN.md` §4b and §4c
+**Evidence:** `src/pages/index.astro`, `src/layouts/Base.astro`, `src/components/`, `src/content/schemas.ts`, `src/styles/`, `src/director/core/*.ts`, `src/director/index.ts`, `src/director/dom/*.ts`, `src/scripts/*.ts`, `src/config/choreo.ts`, `src/director/core/tsconfig.json`, `eslint.config.js`, `tests/unit/director/*.test.ts`, `docs/PLAN.md` §4b and §4c

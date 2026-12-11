@@ -2,8 +2,9 @@
 
 AboutMe is the source of a personal portfolio: an Astro 7 static site in TypeScript, with MDX case
 studies and content collections validated by Zod. It has no server and no database. Vercel builds it
-and serves each branch as a preview. The Swarm Rebuild, an interactive home page, is planned in
-slices 4c to 4f. Its director core is built (slice 4b).
+and serves each branch as a preview. The Swarm Rebuild, an interactive home page, is built up to slice 4c:
+the director core (4b), and the director with the Rebuild button (4c). Triggers and persistence come in 4d,
+reduced motion and mobile in 4e, and the dev tools in 4f.
 
 ## Plan and design
 
@@ -55,10 +56,18 @@ Updated for slice 4b (2026-12-11):
 - C4 Level 3 (component) and Level 4 (code);
 - the RTM rows SR-FR-05 to SR-FR-07, SR-FR-20 and SR-NFR-14.
 
-Not yet updated, so they still describe the old static site on `main` or the state before slice 4b. Each is
-slated for a later pass:
-- arc42 §6 (runtime view), §9 (decisions list), §10 (quality requirements) and §11 (risks), and the arc42 index;
-- C4 Level 2 (container), where Presets and Director still show as planned;
+Updated for slice 4c (2026-12-11):
+- arc42 §5 (the DOM layer and `enhance.ts`), §6 (runtime view, rewritten for the new site), §8 (CLS
+  discipline, interruption, no idle motion, lazy loading), §10 (measured values) and §11 (the Swarm Rebuild
+  risks, SR-R-01 to SR-R-19 status, and new risks N-1 to N-8);
+- C4 Level 2 (container) and Level 3 (component);
+- the RTM rows SR-FR-08 to SR-FR-12, SR-FR-19, SR-NFR-04, SR-NFR-05, SR-NFR-07 (verification), SR-NFR-08,
+  SR-NFR-09 and SR-NFR-12;
+- the status and folder map of the root `README.md` and `ARCHITECTURE.md`.
+
+Not yet updated, so they still describe an earlier state. Each is slated for a later pass:
+- arc42 §9 (decisions list), §12 (glossary) and the arc42 index;
+- C4 Level 4 (code), which does not list the 4c modules;
 - the C4 index (`03-c4-model/README.md`), which still describes the Design Kit.
 
 The ADR index lists ADR-0008 to ADR-0013 as `proposed`. They are accepted at the merge (PLAN §8).
@@ -70,3 +79,4 @@ The ADR index lists ADR-0008 to ADR-0013 as `proposed`. They are accepted at the
 | 2026-12-06 | `dd0073c` | Whole repository: migrated from the 2026-12-05 layout to the five pillars; ADR-0002 to ADR-0005 converted to MADR, ADR-0006 added |
 | 2026-12-11 | not committed yet | Slice 4a of the Swarm Rebuild: the Astro site, content model and static pages, with the docs listed above |
 | 2026-12-11 | not committed yet | Slice 4b of the Swarm Rebuild: the director core (plan, schedule, motion, RNG), its tests, the layout fixtures and the docs listed above |
+| 2026-12-11 | not committed yet | Slice 4c of the Swarm Rebuild: the director DOM layer, `createDirector()`, the initial script, the Rebuild button, and the rebuild tests, with the docs listed above |

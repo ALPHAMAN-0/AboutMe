@@ -268,7 +268,7 @@ This is the slice where the Astro pages replace the old site, so the old files l
 ### 4c. Actors, rebuild sequence and interruption
 
 **Scope.**
-- The DOM layer and `createDirector()` with `intro`, `rebuild`, `skip`, `dispose` and the `rebuild:start` and `rebuild:done` events (CustomEvents on `document`).
+- The DOM layer and `createDirector()` with `rebuild`, `skip`, `dispose` and the `rebuild:start` and `rebuild:done` events (CustomEvents on `document`). `intro()` is built with the intro itself in 4d.
 - The three beats: swarm, build, review.
 - One `Flip.from` per block inside its cursor's sub-timeline, and per-frame counter-scaling.
 - Typing as an `aria-hidden` visual layer.

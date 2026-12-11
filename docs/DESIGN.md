@@ -322,7 +322,9 @@ Cast inks (`--cast-*`; tag text is white on the ink):
 ### 2.2 Cursor and name-tag spec
 
 - **Pointer.** A narrow arrow, 18 × 24 px desktop, 14 × 19 px mobile, filled with the cast ink and
-  outlined 1.5 px in `--paper` so it reads on any block. The hotspot is the tip.
+  outlined 1.5 px in `--paper` so it reads on any block. The hotspot is the tip. Its size and colours
+  are tokens; its outline shape is an SVG path in `src/director/dom/actors.ts`, so a different
+  aspect ratio means changing that path too.
 - **Name tag.** A paper label in the cast ink with one clipped corner (top left, 6 px), set 14 px
   right and 18 px below the tip. Two parts in `--font-label` 11.5 px: the role ("ARCHITECT") and,
   after a thin rule, the current task in sentence case and regular weight ("moving 04"). The task

@@ -1,7 +1,44 @@
 # 11. Risks and technical debt
 
+This section has two parts. The first covers the Swarm Rebuild risks from [PLAN §9](../PLAN.md),
+with their status after slice 4c. The second covers the debt found on the old static site on `main`
+(R-01 to R-13), which stays until the merge.
+
+## Swarm Rebuild risks (SR-R)
+
+The register is [PLAN §9](../PLAN.md). This table gives each risk's status after slice 4c, from the tests
+and the code. "Measured" numbers come from the 4c run (headless Chromium, 4x CPU). They are not
+re-run for this pass. Each row names what is still open.
+
+| ID | Risk (PLAN §9) | Status after 4c | Evidence | Open point |
+|----|----------------|-----------------|----------|------------|
+| SR-R-01 | A Flip nested in a timeline behaves differently than assumed | Mitigated, tested | `tests/e2e/rebuild.spec.ts` "blocks hold their place...": after the rebuild, every block is within 0.5 px of its reference position, with no inline size, position or transform and no `data-hold` left. Chromium and WebKit. The Flip fallback from the spike is not needed | Headless and two engines only |
+| SR-R-02 | Text distorts under scale, or content clips when a block's aspect ratio changes | Partly mitigated | `rebuild.spec.ts` "text is never distorted while blocks are dragged": the counter-scale error stays at or below 0.01 on every frame, Chromium and WebKit. Waiting blocks clip their content until their drag ends (`overflow: clip`, by design) | The aspect-ratio design rule is not checked. No screenshot check |
+| SR-R-03 | Layout shift from late copy or type, fonts, images, or scroll anchoring | Mitigated for the tested case | The switch is in the click task. `rebuild.spec.ts` "no layout shift after the input window": CLS is 0 after the first 500 ms (Chromium only). Images have sizes, fonts are self-hosted, the restyle changes paint only | The CLS test runs from the top of the page. A rebuild on a scrolled page has no CLS test. Lighthouse CI is planned (4h, 5) |
+| SR-R-06 | WebKit differs (rect rounding, rAF timing, no Layout Instability API) | Partly mitigated | The rebuild e2e tests run on WebKit. The 4c run reported 46 passing and 2 skipped, the skips being the Chromium-only CLS and perf tests. Position tolerance 0.5 px | No WebKit timing numbers. No real device |
+| SR-R-14 | Frame budget missed under 4x CPU | Measured, passing (headless Chromium) | `tests/perf/rebuild.spec.ts`: about 60 fps at 4x in the 4c run (test asserts at least 50), and no more than 5% of frames over 33 ms | A guide, not a device result. WebKit not measured |
+| SR-R-15 | The view jumps when the variant switches on a scrolled page | Relies on the browser, weakly tested | `src/director/index.ts` (`rebuild`) does not scroll in the click task, because Flip holds waiting blocks relative to their parent and a scroll there would make them jump. The browser's scroll anchoring keeps the visible block in place. `rebuild.spec.ts` "a rebuild started on a scrolled page keeps the block being read in view" asserts only that the block still touches the viewport | The test should assert that the block's top moves by at most 1 px, on both engines |
+| SR-R-19 | The click task (getState, style recalculation, timeline set-up) pushes INP over 150 ms | Measured, passing (headless Chromium). Mitigation differs from the plan | The 4c run measured the longest input event at about 88 ms at 4x (test asserts 150 ms). The click task holds two measurements, the Flip state, the plan and schedule, and the timeline build. PLAN §9 says the timeline is built in the next frame. The code builds it in the click task | If a real device is slow, move the timeline build to the next frame, as PLAN §9 says |
+
+Risks found while writing this section. They are not yet in PLAN §9. The owner decides whether to add them
+there (new IDs, SR-R-21 and up).
+
+| ID | Risk | Evidence | Impact | Suggested next step |
+|----|------|----------|--------|---------------------|
+| N-1 | The performance numbers come from headless Chromium with CPU throttling, on the default desktop viewport. No real device, no WebKit numbers and no field INP | `tests/perf/rebuild.spec.ts` (Chromium only, no viewport set) | SR-NFR-05 and SR-NFR-09 rest on one headless run | Run the perf spec on a real phone, and add Lighthouse CI (4h, 5). Keep the headless numbers marked as a guide |
+| N-2 | The phone cast (three cursors at 390 px) is not exercised by the rebuild tests, which use the default desktop viewport | `tests/e2e/rebuild.spec.ts`, `castFor()` in `src/director/index.ts` | A fault that only appears on a phone would not be caught | Add phone-width rebuild tests in 4e (SR-FR-18) |
+| N-3 | The reduced-motion path and the first click before the director loads have no test | `src/scripts/enhance.ts` (the branches on `reduced.matches` and `director`) | A regression could load GSAP under reduced motion, or skip the switch, unseen | The 4e network-log assertion and reduced-motion e2e on both engines (SR-R-07) |
+| N-4 | `rebuild:done` reports `interrupted: true` for a resize, a scroll, a hidden tab and `dispose()`, as well as for a new click | `src/director/index.ts` (`skip` calls `end(true)`) | The 4d live region must not announce these as cancelled | Decide the wording before 4d. A separate reason field would make it clear |
+| N-5 | If building a timeline throws, the layout stays switched, with no cursors, and the error is only logged | The `catch` in `rebuild()`. No test forces a throw | A silent partial state for the visitor | A test that forces a throw, so the fallback is checked |
+| N-6 | Node version: `npm run build` fails on Node 22.23.2, which Astro does not support (it needs 22.23.4 or later). `.nvmrc` pins 22.24.0. This is SR-R-11 on this machine. The build still wrote `dist/` and exited with status 1 | `npm run build` in the 4c pass; `.nvmrc`; `package.json` `engines` | A build or e2e run on the wrong Node can give a partial `dist/` and wrong sizes | Run `nvm use` (reads `.nvmrc`) before each build. Check `node -v` first when a build or size check looks wrong |
+| N-7 | The typing overlay measures character positions in the click task. If the webfont has not loaded by then, the positions come from the fallback font | `src/director/dom/typing.ts`, `measure.ts`. Not tested | The typed text could be a few pixels off | Check that the fonts are ready before the first click, or measure after `document.fonts.ready`. Verify before changing |
+| N-8 | The view after a switch on a scrolled page depends on the browser's scroll anchoring. Engines differ in how and when they anchor. The director ends a rebuild on any later scroll of more than 1 px, but it does not correct the position itself | `src/director/index.ts` (`rebuild`, `onScroll`), `rebuild.spec.ts` (scrolled page), and the comment in `rebuild` | A block the visitor reads could move on one engine, and the current test would still pass | Assert the block's top within 1 px on both engines. If one engine fails, decide whether the director should correct the position. Flip's parent-relative holds make that a design change (SR-R-15) |
+
+## Old static site (R-01 to R-13)
+
 Each item was seen in the code or the git history on 2026-12-06. Highest priority first. Each has
-a suggested mitigation.
+a suggested mitigation. These items describe the old static site on `main`, not the Astro site on
+this branch. They stay here until the merge.
 
 | ID | Risk or debt | Evidence | Impact | Suggested mitigation |
 |----|--------------|----------|--------|----------------------|

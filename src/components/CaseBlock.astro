@@ -15,7 +15,7 @@ const sizes = id === 'case-pos' ? '(min-width: 48rem) 54rem, 100vw' : '(min-widt
 const number = (order: number) => String(order).padStart(2, '0');
 ---
 
-<Block id={id}>
+<Block id={id} tag={number(projects[0]?.data.order ?? 0)}>
   <ul role="list" class="entries">
     {
       projects.map((project) => (

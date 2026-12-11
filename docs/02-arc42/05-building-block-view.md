@@ -2,7 +2,8 @@
 
 The site is built from content, Astro pages and components, styles, and static assets (slice 4a).
 The director core, the pure planning and timing logic of the Swarm Rebuild, is built in slice 4b.
-The DOM layer and the rebuild are planned for slice 4c. The C4 diagrams in
+The DOM layer, the director API, the initial script and the Rebuild button are built in slice 4c.
+Triggers beyond the button, persistence, the live region and the intro come in 4d. The C4 diagrams in
 [section 03-c4-model](../03-c4-model/README.md) show the same blocks by zoom level.
 
 ## Level 1: whole system
@@ -16,15 +17,16 @@ Detail: [C4 Level 2: Container](../03-c4-model/02-container.md).
 | Pages | Home page, case-study pages and the 404 page | `src/pages/index.astro`, `src/pages/work/[slug].astro`, `src/pages/404.astro` | Built (4a) |
 | Layout shell | The HTML document: language, metadata, skip link, `data-variant` | `src/layouts/Base.astro` | Built (4a) |
 | Components | Sections and blocks of the pages | `src/components/` | Built (4a) |
-| Styles | Tokens, one block per layout variant, element styles | `src/styles/` | Built (4a) |
+| Styles | Tokens, one block per layout variant, element styles, and the actors' tokens and styles (4c) | `src/styles/` (`director.css`, actor tokens in `tokens.css`) | Built (4a); actors Built (4c) |
 | Assets | Case-study screenshots (processed at build) and public files (CV, certificates, favicon, `robots.txt`) | `src/assets/projects/`, `public/` | Built (4a) |
 | Build checks | Initial-JS budget and placeholder list | `scripts/check-size.mjs`, `scripts/list-placeholders.mjs` | Built (4a) |
-| Test suite | Unit tests for content, styles and the director core, and e2e for the pages | `tests/unit/`, `tests/e2e/` | Built (4a, 4b) |
+| Test suite | Unit tests for content, styles, the director core and query parameters; e2e for the pages and the rebuild; a performance spec | `tests/unit/`, `tests/e2e/`, `tests/perf/` | Built (4a, 4b, 4c) |
 | Layout fixtures | Real layout snapshots of the three variants at 1440 px and 390 px, captured from the built site | `tests/fixtures/layouts/`, `scripts/capture-layouts.mjs` | Built (4b) |
 | Presets | Typed motion presets. `default` is the one in use. `brisk` and `showcase` come in 4f | `src/config/choreo.ts` | Built (4b); `brisk`, `showcase` planned (4f) |
 | Director core | Pure plan, schedule and motion logic, without the DOM | `src/director/core/` | Built (4b) |
-| Initial script | Triggers, persistence, `aria-live`, reduced-motion switch, lazy import | `src/scripts/enhance.ts` | Planned (4c–4d) |
-| Director DOM and API | Overlay, cursors, measuring, Flip, typing, and `createDirector()` | `src/director/dom/`, `src/director/index.ts` | Planned (4c) |
+| Initial script | The Rebuild button, the lazy import, `data-swarm="ready"`, reading `?seed` and `?skip` | `src/scripts/enhance.ts`, `src/scripts/params.ts` | Built (4c). Background click, `R` key, persistence and `aria-live` in 4d |
+| Dock | The fixed bottom control bar, hidden without JavaScript | `src/components/Dock.astro` | Built (4c): the Rebuild button. Chips, Reset and the `R` switch in 4d |
+| Director DOM and API | Overlay, cursors, measuring, Flip, typing, the timeline, and `createDirector()` | `src/director/dom/`, `src/director/index.ts` | Built (4c). `intro()` in 4d |
 | Developer tools | GSDevTools (`?timeline`) and the debug overlay (`?debug`) | `src/director/dev/` | Planned (4f) |
 
 The old static site (`index.html`, the five case pages, `wpdev.html`, `assets/` kit, `fx/` motion
@@ -69,8 +71,8 @@ The caller passes the preset in. The core does not read `activePreset` itself.
 
 **Data flow:**
 
-1. The DOM layer measures the page into a `LayoutState` before and after the change. This is planned
-   for slice 4c. In 4b the tests read the same shape from `tests/fixtures/layouts/`.
+1. The DOM layer measures the page into a `LayoutState` before and after the change (`dom/measure.ts`,
+   built in 4c). The unit tests read the same shape from `tests/fixtures/layouts/`.
 2. `plan(before, after, options)` returns a `Task[]`. It holds a `guide`, one `move` for each block
    that changed and is on screen before or after, a `restyle` if the paint changed, a `type` for each changed copy
    slot, and a `review`. It returns `[]` when nothing changed.
@@ -78,8 +80,9 @@ The caller passes the preset in. The core does not read `activePreset` itself.
    each one to a cursor, times every step and fits the total to the budget. Cursors are chosen once,
    at the preset's pace. The budget search reuses that choice and changes only the durations. The
    result is a `Schedule`, whose `steps` are sorted by start time.
-4. **Planned, slice 4c:** the DOM layer plays `Schedule.steps` on a GSAP timeline, one tween per step.
-   It makes no timing choice of its own.
+4. **Built, slice 4c:** `dom/timeline.ts` plays `Schedule.steps` on one GSAP timeline, one tween or call
+   per step. It makes no timing choice of its own. Each moved block gets one `Flip.from`, which starts
+   at the block's drag time.
 
 **Guarantees the unit tests check:**
 
@@ -91,6 +94,38 @@ The caller passes the preset in. The core does not read `activePreset` itself.
 
 **Evidence:** `src/pages/index.astro`, `src/pages/work/[slug].astro`, `src/layouts/Base.astro`, `src/components/`, `src/content/schemas.ts`, `src/styles/layouts.css`, `src/director/core/*.ts`, `src/config/choreo.ts`, `tests/unit/director/*.test.ts`, `tests/fixtures/layouts/*.json`, `docs/DESIGN.md` §1.1, `docs/PLAN.md` §3 and §4b
 
+## Level 3 (continued): inside the director DOM layer
+
+The DOM layer is the only part of the director that touches the page. It is loaded after first paint
+(see the [runtime view](06-runtime-view.md), Scenario 4). It reads the page, draws the actors, and
+plays the schedule. It takes no timing decision.
+
+| Module | Responsibility | Main exports | Depends on |
+|--------|----------------|--------------|------------|
+| `src/director/index.ts` | `createDirector()`: the click task (measure, switch, hold, plan, schedule), `rebuild:start` and `rebuild:done`, the skip triggers, `dispose()` | `createDirector`, `Director`, `DirectorOptions`, `RebuildStart`, `RebuildDone` | the modules below, `core/plan`, `core/schedule`, GSAP and Flip |
+| `dom/measure.ts` | Reads the page into a `LayoutState`: block rects in viewport coordinates, the headline copy and its first character, the paint | `measure`, `blocksOf`, `rectOf`, `copyOf`, `VariantInfo` | `core/types` |
+| `dom/actors.ts` | Builds the one `aria-hidden` overlay: a cursor and four crop marks per cast member, the guides, the swatch, the caret, the typing layer, and the review ticks | `createActors`, `CastEntry`, `CursorActor`, `Actors` | `core/types` |
+| `dom/typing.ts` | Draws the typed copy over the transparent headline and measures where each character sits | `prepareTyping`, `Typing` | nothing (DOM only) |
+| `dom/timeline.ts` | Turns a `Schedule` into one GSAP timeline: a Flip per moved block, counter-scaling, travel along the paths, press, swatch, typing, ticks, park | `buildTimeline`, `TimelineInput` | `core/motion`, the modules above, GSAP and Flip |
+| `src/scripts/enhance.ts` | The initial script. Wires the Rebuild button, loads the director and the preset when idle, sets `data-swarm="ready"`, and switches at once when the director is not loaded | (a script, no exports) | `params.ts`, the director and the preset (dynamic `import()`) |
+| `src/scripts/params.ts` | Reads `?seed=<n>` and `?skip=1` | `parseParams`, `Params` | nothing |
+
+**Guarantees the e2e tests check (Chromium and WebKit unless noted):**
+
+- The click switches the variant in the same task, and one rebuild ends within 3.1 s (the 3 s budget
+  and 100 ms of slack).
+- Right after the click, the blocks on screen are still within 1 px of where they were. When the rebuild
+  ends, every block is within 0.5 px of the variant's positions, with no inline size, position or
+  transform left behind.
+- The overlay is one `aria-hidden` layer that does not catch the pointer.
+- A new click ends the running rebuild first. Five fast clicks end on the fifth variant.
+- A resize ends a rebuild at once.
+- No layout shift after the input window, and no long task after the click (Chromium only).
+- Nothing keeps animating after a rebuild.
+
+**Evidence:** `src/director/index.ts`, `src/director/dom/*.ts`, `src/scripts/enhance.ts`, `src/scripts/params.ts`,
+`src/components/Dock.astro`, `src/styles/director.css`, `tests/e2e/rebuild.spec.ts`, `tests/perf/rebuild.spec.ts`
+
 ## Important interfaces
 
 - `Base.astro` reads `layouts` and writes `data-variant` (the first layout by `order`) and
@@ -101,8 +136,11 @@ The caller passes the preset in. The core does not read `activePreset` itself.
 - `layouts.css` holds one block per `[data-variant]` id. The same breakpoint is used in each block
   (`tests/unit/styles.test.ts`).
 - `plan` and `schedule` are the core's public functions. They take plain data and return plain data.
-- Planned (slice 4c): `enhance.ts` imports the director after first paint. The director never reads
-  content directly (inferred from ADR-0009). Its motion values come from `activePreset` in
-  `src/config/choreo.ts`, which the caller passes in.
+- `enhance.ts` imports the director and the preset after first paint (built, 4c). The director never
+  reads content directly (inferred from ADR-0009). Its motion values come from `activePreset` in
+  `src/config/choreo.ts`, which `enhance.ts` passes in as `preset`.
+- `createDirector(options)` returns `rebuild(to, { origin })`, `skip()`, `dispose()` and `running`. The
+  page's events are `rebuild:start` (with `from`, `to`, `seed`, `totalMs`, `tasks`, `overBudget`) and
+  `rebuild:done` (with `to` and `interrupted`), both dispatched on `document`. `intro()` is planned (4d).
 
-**Evidence:** `src/pages/index.astro`, `src/pages/work/[slug].astro`, `src/layouts/Base.astro`, `src/components/`, `src/content/schemas.ts`, `src/styles/layouts.css`, `src/director/core/plan.ts`, `src/director/core/schedule.ts`, `docs/DESIGN.md` §1.1, `docs/PLAN.md` §3
+**Evidence:** `src/pages/index.astro`, `src/pages/work/[slug].astro`, `src/layouts/Base.astro`, `src/components/`, `src/content/schemas.ts`, `src/styles/layouts.css`, `src/director/core/plan.ts`, `src/director/core/schedule.ts`, `src/director/index.ts`, `src/scripts/enhance.ts`, `docs/DESIGN.md` §1.1, `docs/PLAN.md` §3

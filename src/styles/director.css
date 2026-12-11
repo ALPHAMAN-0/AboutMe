@@ -1,0 +1,183 @@
+/*
+ * The Swarm Rebuild's actors (Direction A, DESIGN.md §2.2), drawn by src/director/dom/actors.ts.
+ * Tokens only (ADR-0012). Actors move by transform alone, so they never shift layout (SPIKE.md S6).
+ * The overlay is fixed to the viewport, aria-hidden and ignores the pointer.
+ */
+.swarm {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-overlay);
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.swarm > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+/* Cursor: a pointer in the cast ink with a paper outline, and a clipped paper label. */
+.swarm-cursor {
+  opacity: 0;
+  transform-origin: 0 0;
+}
+
+.swarm-pointer {
+  display: block;
+  width: var(--size-pointer-w);
+  height: var(--size-pointer-h);
+  fill: var(--ink);
+  stroke: var(--cursor-outline);
+  stroke-width: var(--size-pointer-outline);
+  stroke-linejoin: round;
+}
+
+.swarm-tag {
+  position: absolute;
+  left: var(--size-tag-x);
+  top: var(--size-tag-y);
+  display: flex;
+  gap: var(--size-tag-gap);
+  padding: var(--size-tag-pad);
+  background: var(--ink);
+  color: var(--cursor-tag-ink);
+  font-family: var(--font-label);
+  font-size: var(--type-tag);
+  line-height: var(--type-leading-tight);
+  white-space: nowrap;
+  clip-path: polygon(var(--size-tag-notch) 0, 100% 0, 100% 100%, 0 100%, 0 var(--size-tag-notch));
+}
+
+.swarm-role {
+  font-weight: var(--type-weight-label);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+}
+
+.swarm-task {
+  padding-inline-start: var(--size-tag-gap);
+  border-inline-start: var(--size-hairline) solid currentColor;
+}
+
+.swarm-task:empty {
+  display: none;
+}
+
+/* Selection: four printer's crop marks, each placed by transform at one corner of the block. */
+.swarm-crop {
+  width: var(--size-crop-arm);
+  height: var(--size-crop-arm);
+  border: 0 solid var(--ink);
+  opacity: 0;
+}
+
+.swarm-crop[data-corner='tl'] {
+  border-top-width: var(--size-crop-weight);
+  border-left-width: var(--size-crop-weight);
+  margin: calc(var(--size-crop-gap) * -1) 0 0 calc(var(--size-crop-gap) * -1);
+}
+
+.swarm-crop[data-corner='tr'] {
+  border-top-width: var(--size-crop-weight);
+  border-right-width: var(--size-crop-weight);
+  margin: calc(var(--size-crop-gap) * -1) 0 0 calc(var(--size-crop-gap) - var(--size-crop-arm));
+}
+
+.swarm-crop[data-corner='bl'] {
+  border-bottom-width: var(--size-crop-weight);
+  border-left-width: var(--size-crop-weight);
+  margin: calc(var(--size-crop-gap) - var(--size-crop-arm)) 0 0 calc(var(--size-crop-gap) * -1);
+}
+
+.swarm-crop[data-corner='br'] {
+  border-bottom-width: var(--size-crop-weight);
+  border-right-width: var(--size-crop-weight);
+  margin: calc(var(--size-crop-gap) - var(--size-crop-arm)) 0 0 calc(var(--size-crop-gap) - var(--size-crop-arm));
+}
+
+/* The Planner's column guides, laid over the page grid. */
+.swarm-guides {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-guide-columns), minmax(0, 1fr));
+  gap: var(--space-5);
+  opacity: 0;
+}
+
+.swarm-guides > span {
+  background: var(--color-guide-fill);
+  border-inline: var(--size-hairline) solid var(--color-guide-line);
+}
+
+/* The Writer's typing: a copy of the new headline revealed character by character, and a caret. */
+.swarm-type {
+  margin: 0;
+  color: var(--color-ink);
+}
+
+.swarm-type > span {
+  visibility: hidden;
+}
+
+.swarm-caret {
+  width: var(--size-caret-w);
+  background: var(--cursor-writer);
+  opacity: 0;
+}
+
+/* The Designer's ink chip: the colour block above the token name. */
+.swarm-swatch {
+  display: grid;
+  gap: var(--size-swatch-gap);
+  padding: var(--size-swatch-pad);
+  margin: var(--size-swatch-offset-y) 0 0 var(--size-swatch-offset-x);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-lift);
+  font-family: var(--font-label);
+  font-size: var(--type-tag);
+  font-weight: var(--type-weight-label);
+  letter-spacing: var(--type-tracking-label);
+  text-transform: uppercase;
+  opacity: 0;
+}
+
+.swarm-chip {
+  width: var(--size-swatch-chip-w);
+  height: var(--size-swatch-chip-h);
+  background: var(--chip);
+}
+
+/* The Reviewer's proof tick. */
+.swarm-tick::before {
+  content: '✓';
+}
+
+.swarm-tick {
+  display: grid;
+  place-items: center;
+  width: var(--size-tick);
+  height: var(--size-tick);
+  margin: 0 0 0 calc(var(--size-tick) * -1);
+  border-radius: var(--radius-tick);
+  background: var(--cursor-reviewer);
+  color: var(--cursor-tag-ink);
+  font-size: var(--type-tag);
+  line-height: 1;
+  opacity: 0;
+}
+
+/*
+ * A block waiting for its cursor already holds its new layout inside its old box (the layout
+ * switches at the click, ADR-0010), so its content is clipped to the box until its drag ends.
+ */
+[data-block].swarm-waiting {
+  overflow: clip;
+}
+
+/* A block while a cursor holds it: lifted above its neighbours. */
+[data-block].swarm-held {
+  box-shadow: var(--shadow-lift);
+  z-index: var(--layer-lifted);
+}

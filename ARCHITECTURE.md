@@ -5,15 +5,15 @@ tags: [architecture, AboutMe]
 # AboutMe — Architecture
 
 Short overview. Detail: [arc42](docs/02-arc42/README.md) and [C4 model](docs/03-c4-model/README.md).
-Status: slice 4b. Planned parts are marked **(planned, slice N)**.
+Status: slice 4c. Planned parts are marked **(planned, slice N)**.
 
 ## 1. Stack
 - Astro 7.5.0, static output, no adapter. TypeScript strict. MDX for case studies. (ADR-0008, proposed)
 - Content collections with Zod schemas: `profile`, `experience`, `cursors`, `layouts`, `projects`.
 - Styles in `src/styles/`: tokens, one block per layout variant, element styles. (ADR-0012, proposed)
 - Fonts self-hosted through `@fontsource-variable` packages. No third-party request at runtime.
-- No React, no UI framework, no client JavaScript yet.
-- The director core for the Swarm Rebuild is built: pure TypeScript, no DOM, no GSAP yet (`src/director/core/`, slice 4b). GSAP Flip and the DOM layer come in a lazy chunk. (ADR-0009, proposed; **planned, slice 4c**)
+- No React, no UI framework. The home page's only initial module is `src/scripts/enhance.ts`. With the inline head script, its initial JS is about 1.5 KB gzip.
+- The Swarm Rebuild director is built in two parts. The pure core (`src/director/core/`, slice 4b) has no DOM and no GSAP. The DOM layer and `createDirector()` (`src/director/`, slice 4c) use GSAP and Flip, and load lazily after first paint (about 41 KiB gzip). (ADR-0009, proposed)
 
 ## 2. Directory map
 | Path | Contents |
@@ -22,16 +22,17 @@ Status: slice 4b. Planned parts are marked **(planned, slice N)**.
 | `src/content.config.ts` | Declares the five collections and their loaders |
 | `src/pages/` | `index.astro` (home), `work/[slug].astro` (case study), `404.astro` |
 | `src/layouts/Base.astro` | The HTML shell: `lang`, metadata, skip link, `data-variant` on `<html>` |
-| `src/components/` | Masthead, Hero, Proof, CaseBlock, Block, Stack, Repos, About, Contact |
-| `src/styles/` | `tokens.css`, `layouts.css`, `base.css` |
+| `src/components/` | Masthead, Hero, Proof, CaseBlock, Block, Stack, Repos, About, Contact, Dock (the Rebuild button, 4c) |
+| `src/styles/` | `tokens.css`, `layouts.css`, `base.css`, `director.css` (the actors, 4c) |
 | `src/assets/projects/<slug>/` | Case-study screenshots, optimised at build time |
 | `public/` | CV PDF, `certificates/`, `favicon.svg`, `robots.txt` |
-| `tests/unit/`, `tests/e2e/` | Vitest and Playwright tests. `tests/unit/director/` covers the director core |
+| `tests/unit/`, `tests/e2e/`, `tests/perf/` | Vitest and Playwright tests. `tests/unit/director/` covers the director core. `tests/e2e/rebuild.spec.ts` and `tests/perf/` cover the rebuild (4c) |
 | `tests/fixtures/layouts/` | Real layouts of the three variants at two widths, captured from the built site |
 | `scripts/` | `check-size.mjs`, `list-placeholders.mjs`, `serve-dist.mjs`, `capture-layouts.mjs` |
 | `src/config/choreo.ts`, `src/config/roles.ts` | Motion presets and the cast roles (slice 4b) |
 | `src/director/core/` | The pure director core: plan, schedule, motion, RNG (slice 4b) |
-| `src/director/dom/`, `src/director/index.ts`, `src/scripts/enhance.ts` | **Planned, slices 4c–4d** |
+| `src/director/dom/`, `src/director/index.ts` | The DOM layer and `createDirector()` (slice 4c) |
+| `src/scripts/` | `enhance.ts` (the initial script, 4c), `params.ts` (`?seed`, `?skip`). Triggers and persistence in 4d |
 
 ## 3. Diagram
 ```mermaid
@@ -45,8 +46,8 @@ flowchart TD
   Pages -->|astro build| Dist["dist/ (static HTML, CSS, images)"]
   Dist -->|served by| Vercel["Vercel (preview per branch)"]
   Presets["src/config/choreo.ts"] -->|passed in to| Core["src/director/core (built, 4b)"]
-  Core -.->|steps, planned| Dom["src/director/dom (planned, 4c)"]
-  Dom -.->|lazy chunk, after first paint| Layout
+  Core -->|steps| Dom["src/director/dom (built, 4c)"]
+  Dom -->|lazy chunk, after first paint| Layout
 ```
 
 ## 4. Request and build flow
@@ -55,8 +56,9 @@ flowchart TD
 - **Visit:** the browser gets plain HTML and CSS. Nothing runs on a server.
 - **Variants:** `Base.astro` sets `data-variant` to `index`, the first layout. CSS under
   `[data-variant]` sets the layout, with the same DOM order in every variant.
-- **Rebuild (planned, slices 4c–4d):** a click captures state, sets the variant, and the director
-  animates the cursors. The director loads after first paint.
+- **Rebuild (built, slice 4c):** a click switches the variant in the same task. The director then plays
+  the cursors' work as one GSAP timeline. The director loads after first paint. A click before it loads
+  switches the layout without cursors. Triggers beyond the button come in 4d.
 
 ## 5. Entry points
 - **Dev and build:** `npm run dev`; `npm run build`, then `node scripts/serve-dist.mjs` (`PORT`, default 4321).

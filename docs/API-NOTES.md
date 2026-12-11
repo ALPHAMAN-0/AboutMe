@@ -194,6 +194,11 @@ ADR-0009.
 selects a timeline or tween (default: the global timeline). `persist: false` stops it remembering
 in and out points between reloads.
 
+**Setters and the ticker** (verified 2026-12-11 from Context7 and the installed package's types
+and source). `gsap.quickSetter(target, 'x', 'px')` returns a fast setter (typed as `Function`).
+The ticker sleeps on its own only at its `autoSleep` check, every 120 frames, once nothing is
+active; `gsap.ticker.sleep()` stops it at once, and any new animation wakes it.
+
 **Performance.** `gsap.ticker.lagSmoothing(threshold, adjustedLag)` is on by default (500 ms,
 33 ms). `gsap.ticker.lagSmoothing(0)` turns it off. The docs fetched say nothing on
 `will-change` or `force3D`. Measure in the spike.

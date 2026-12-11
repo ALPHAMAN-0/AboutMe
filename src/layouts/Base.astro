@@ -4,6 +4,7 @@ import '@fontsource-variable/hanken-grotesk';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/layouts.css';
+import '../styles/director.css';
 import { getCollection } from 'astro:content';
 
 interface Props {
@@ -25,6 +26,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <html lang="en" data-variant={defaultLayout.id} data-variants={layouts.map((layout) => layout.id).join(' ')}>
   <head>
     <meta charset="utf-8" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />

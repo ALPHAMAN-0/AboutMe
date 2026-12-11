@@ -20,6 +20,7 @@
   --shadow-block: none;
   --radius-block: 0;
   --radius-control: 0;
+  --radius-tick: 50%;
 
   /* Paint: the cast's inks (DESIGN.md §2.1). Tag text is white on every ink. */
   --cursor-planner: #0a6e9e;
@@ -95,11 +96,38 @@
   --grid-hero-columns: minmax(0, 1fr) auto;
   --grid-hero-areas: 'eyebrow eyebrow' 'title title' 'lede actions';
 
+  /* The Swarm Rebuild's actors (DESIGN.md §2.2). Paint first, then sizes. */
+  --color-guide-fill: rgb(127 184 230 / 0.08);
+  --color-guide-line: rgb(127 184 230 / 0.4);
+  --shadow-lift: 0 1px 0 rgb(21 23 27 / 0.08), 0 18px 36px -18px rgb(21 23 27 / 0.35);
+  --size-pointer-w: 18px;
+  --size-pointer-h: 24px;
+  --size-pointer-outline: 1.5px;
+  --size-tag-x: 14px;
+  --size-tag-y: 18px;
+  --size-tag-notch: 6px;
+  --size-tag-pad: 4px 7px 4px 9px;
+  --size-tag-gap: 6px;
+  --type-tag: 11.5px;
+  --size-crop-arm: 12px;
+  --size-crop-weight: 1.5px;
+  --size-crop-gap: 6px;
+  --size-caret-w: 2px;
+  --size-swatch-chip-w: 40px;
+  --size-swatch-chip-h: 28px;
+  --size-swatch-gap: 4px;
+  --size-swatch-pad: 4px;
+  --size-swatch-offset-x: 22px;
+  --size-swatch-offset-y: -48px;
+  --size-tick: 14px;
+  --grid-guide-columns: 12;
+
   /* CSS transition durations (director timings live in src/config/choreo.ts). */
   --duration-hover: 120ms;
   --duration-fade: 150ms;
 
   /* Layers. */
+  --layer-lifted: 10;
   --layer-dock: 900;
   --layer-overlay: 1000;
 

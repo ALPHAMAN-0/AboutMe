@@ -5,11 +5,13 @@ interface Props {
   id: string;
   as?: 'section' | 'header' | 'footer' | 'aside';
   label?: string;
+  /** What a cursor's tag calls this block, e.g. "01" or "headline" (DESIGN.md §2.2). */
+  tag?: string;
 }
-const { id, as: Tag = 'section', label } = Astro.props;
+const { id, as: Tag = 'section', label, tag = id } = Astro.props;
 ---
 
-<Tag id={id} class="block" data-block={id} style={`--area: ${id}`} aria-label={label}>
+<Tag id={id} class="block" data-block={id} data-tag={tag} style={`--area: ${id}`} aria-label={label}>
   <div class="inner"><slot /></div>
 </Tag>
 
