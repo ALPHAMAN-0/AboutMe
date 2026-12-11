@@ -223,7 +223,7 @@ const hero = document.querySelector('.hero');
 // ADR-0008) moves it: wait for whichever runs to finish before measuring the headline's letters
 const heroSettled = new Promise(resolve => {
   if (html.classList.contains('swarm-intro')) {
-    document.addEventListener('swarm:done', () => resolve(), { once: true });
+    document.addEventListener('swarm:done', (e) => { if (e.detail?.name === 'intro') resolve(); });
     setTimeout(resolve, 7000);
     return;
   }

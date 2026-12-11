@@ -1,5 +1,6 @@
 /*
-  fx/swarm.css: the swarm intro on the home page (fx/swarm.js; ADR-0008).
+  fx/swarm.css: the swarm on the home page (fx/swarm.js; ADR-0008): the intro's scattered first
+  screen below, then the cursors' layer. The sections' pieces are scattered inline by fx/swarm.js.
   When the head line decides the intro plays it sets html.swarm-intro before the first paint: the
   first screen's pieces paint slightly scattered, by transform only (no layout shift, nothing hidden),
   and fx/swarm.js lets labelled cursors drag them home. If the script never takes over
@@ -25,13 +26,15 @@ html.swarm-intro.swarm-safe:not(.swarm-playing) :is(.nav__logo, .nav__links, .na
   transition: transform .7s cubic-bezier(.2, .7, .2, 1);
 }
 
-/* the headline while the Writer inks it: still readable, just lighter, under the inked copy */
-.hero h1.swarm-ghost { opacity: .22; }
+/* a heading while the Writer inks it: still readable, just lighter, under the inked copy */
+.swarm-ghost { opacity: .22; }
 
 /* ---------------------------------------------------------------- the cursors' layer */
+/* in page coordinates (its height is set to the page's), so the cursors scroll with the content;
+   clipped at the page's edges, so a tag near the right edge never adds a sideways scroll */
 .swarm {
   --sw-paper: #eef0f3;
-  position: fixed; inset: 0; z-index: 9000;
+  position: absolute; top: 0; left: 0; width: 100%; z-index: 9000;
   overflow: hidden; pointer-events: none; contain: strict;
 }
 .swarm > * { position: absolute; top: 0; left: 0; will-change: transform; }

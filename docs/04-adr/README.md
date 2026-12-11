@@ -13,6 +13,7 @@ This folder records the significant technical decisions of the AboutMe site in t
 | [0006](0006-contact-by-mailto-link.md) | Use a mailto link as the contact action | accepted | 2026-05-28 |
 | [0007](0007-site-motion-layer-in-fx.md) | Add the site's own motion layer in `fx/`, over the kit | accepted | 2026-12-09 |
 | [0008](0008-swarm-intro-on-the-home-page.md) | Assemble the home page's first screen with a swarm of labelled cursors, using a vendored GSAP | accepted | 2026-12-12 |
+| [0009](0009-swarm-assembles-sections-on-scroll.md) | Let the swarm assemble each home-page section on scroll, at an unhurried pace | accepted | 2026-12-12 |
 
 The dates are the earliest git evidence for each decision. ADR-0001 is dated with the commit that
 first recorded the decisions. The decisions in ADR-0002 to ADR-0006 were backfilled from the code

@@ -1,25 +1,28 @@
 /*
-  fx/swarm.js: the swarm intro on the home page (ADR-0008). Five labelled cursors assemble the first
-  screen once per visit: they gather, the Planner flashes the column grid, the others drag each
-  scattered piece home, the Writer inks the headline, the Designer inks the main button, the
-  Reviewer ticks each piece, and they all fade. About 2.5 s, then nothing moves.
+  fx/swarm.js: the swarm on the home page (ADR-0008). Five labelled cursors (Planner, Architect,
+  Designer, Writer, Reviewer) assemble the page in front of the visitor:
 
-  The head line in index.html decides whether it plays (once per tab session, never under reduced
-  motion, with ?skip=1 or with data-motion="off") and then sets html.swarm-intro before the first
-  paint, so fx/swarm.css paints the pieces slightly scattered (by transform only: no layout shift,
-  no hidden text). This module takes over with html.swarm-playing; if it never does, the CSS safety
-  mark brings the pieces home on its own. A Replay button plays the intro again.
+  - the intro: on the first load in a tab, the first screen's pieces paint slightly scattered and
+    the cursors gather, flash the column grid, drag each piece home, ink the headline, ink the main
+    button and tick each piece (about five seconds);
+  - on scroll: each section's pieces scatter just before it comes into view (while still off screen)
+    and the cursors assemble it as it enters, the Writer inking its heading (once per page load).
 
-  GSAP (fx/vendor/gsap.min.js) is fetched only when the intro plays. Every position is worked out
-  before anything moves, so a resize or a hidden tab can fast-forward to the end at once.
+  The head line in index.html decides whether the intro plays (once per tab session) and sets
+  html.swarm-intro before the first paint, so fx/swarm.css paints the first screen scattered; it
+  never plays under reduced motion, data-motion="off" or ?skip=1, and neither do the sections.
+  Pieces only ever move by transform: no layout shift, no hidden text. The cursors' layer lives in
+  page coordinates, so they scroll with the content. A "Replay intro" button plays the intro again.
+  GSAP (fx/vendor/gsap.min.js) is fetched only when something plays.
 */
 const html = document.documentElement;
 const SEEN = 'swarm-intro';
 const reducedQ = matchMedia('(prefers-reduced-motion: reduce)');
 const phoneQ = matchMedia('(max-width: 47.99rem)');
+const motionOK = () => !reducedQ.matches && html.dataset.motion !== 'off' && !/[?&]skip=1(&|$)/.test(location.search);
 
 /* the first screen's pieces, in reading order (fx/swarm.css gives each its scattered start) */
-const PIECES = [
+const HERO_PIECES = [
   ['.hero__kicker', 'kicker'],
   ['.hero h1', 'headline'],
   ['.hero__lead', 'lead'],
@@ -29,6 +32,13 @@ const PIECES = [
   ['.nav__links', 'menu'],
   ['.nav__actions', 'actions'],
 ];
+/* the sections the cursors assemble on scroll, and the pieces of each: its heading block, lists,
+   cards, screenshot frames and the closing link. The statement and the developing portrait are left
+   to the kit's own scroll moments. */
+const SECTIONS = 'main > section.section:not(.statement)';
+const SECTION_PIECES = '.section-head, .rows, .card, .frame, .stack-5 > p';
+const NAMES = { 'section-head': 'heading', rows: 'list', card: 'card', frame: 'screen' };
+
 const CAST = [
   { id: 'planner', name: 'Planner', ink: '#0a6e9e' },
   { id: 'architect', name: 'Architect', ink: '#c2361f' },
@@ -38,14 +48,15 @@ const CAST = [
 ];
 const PHONE_CAST = ['architect', 'writer', 'reviewer'];
 
-/* the feel, in ms and px (the same values as the Swarm Rebuild's default preset) */
+/* the feel, in ms and px: unhurried, so each move can be followed */
 const T = {
-  budget: 2800, minPace: 0.45,
-  swarm: 280, stagger: 20, flash: 420, press: 80, drag: 380, release: 40, swatch: 320, review: 480, parkMs: 240,
-  typeMin: 24, typeMax: 52, typeSkew: 2.2,
-  fittsA: 110, fittsB: 95, minWidth: 24, travelMin: 60,
+  introBudget: 5200, sectionBudget: 4200, minPace: 0.6,
+  swarm: 480, stagger: 40, flash: 700, press: 150, drag: 700, release: 90, swatch: 560, review: 900, parkMs: 420,
+  typeMin: 45, typeMax: 95, typeSkew: 1.6,
+  fittsA: 180, fittsB: 140, minWidth: 24, travelMin: 120,
   grab: { x: 40, y: 28 }, caret: { x: 4, y: -6 },
-  parkPoint: { margin: 72, spacing: 30 }, spread: 26,
+  parkPoint: { margin: 72, spacing: 30 }, spread: 30,
+  scatter: { x: 60, y: [24, 70], r: 4 },
 };
 const PATH = { curvature: 0.18, jitter: 3, overshoot: 10, overshootMin: 0.5, settle: 0.18 };
 const EASE = { swarm: 'power3.out', travel: 'power2.inOut', drag: 'power2.inOut', park: 'power1.in' };
@@ -60,12 +71,16 @@ function rngFrom(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+const params = new URLSearchParams(location.search);
+const baseSeed = /^\d+$/.test(params.get('seed') || '') ? Number(params.get('seed')) : Math.floor(Math.random() * 2 ** 31);
+let runs = 0;
+
 const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 /* Fitts's law: a + b·log2(1 + D/W) */
 const fitts = (d, w) => T.fittsA + T.fittsB * Math.log2(1 + Math.max(0, d) / Math.max(w, T.minWidth));
 
-/* a curved path that overshoots a little along its direction, then settles (ADR-0009's motion) */
+/* a curved path that overshoots a little along its direction, then settles */
 function path(from, to, rng, overshoot = true) {
   const d = dist(from, to);
   const dir = d > 0 ? { x: (to.x - from.x) / d, y: (to.y - from.y) / d } : { x: 0, y: 0 };
@@ -89,24 +104,23 @@ function at(p, t) {
   return lerp(p.over, p.to, 1 - (1 - u) * (1 - u));
 }
 
-/* ------------------------------------------------------------ the page */
-const rectOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-const shown = (r) => r.w > 0 && r.h > 0 && r.y < innerHeight && r.y + r.h > 0;
+/* ------------------------------------------------------------ the page, in page coordinates */
+const rectOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
+const pageW = () => document.documentElement.clientWidth;
+const pageH = () => document.documentElement.scrollHeight;
+const clampP = (p) => ({ x: Math.min(Math.max(p.x, 0), pageW()), y: Math.min(Math.max(p.y, 0), pageH()) });
 const grabAt = (r) => ({ x: r.x + Math.min(T.grab.x, r.w / 2), y: r.y + Math.min(T.grab.y, r.h / 2) });
 const checkAt = (r) => ({ x: r.x + r.w - Math.min(T.grab.x, r.w / 2), y: r.y + Math.min(T.grab.y, r.h / 2) });
-const clampV = (p) => ({ x: Math.min(Math.max(p.x, 0), innerWidth), y: Math.min(Math.max(p.y, 0), innerHeight) });
-const parkAt = (i) => ({ x: innerWidth - T.parkPoint.margin - i * T.parkPoint.spacing, y: innerHeight - T.parkPoint.margin });
-
-function readScatter(el) {
-  const cs = getComputedStyle(el);
-  return { x: parseFloat(cs.getPropertyValue('--sw-x')) || 0, y: parseFloat(cs.getPropertyValue('--sw-y')) || 0, r: parseFloat(cs.getPropertyValue('--sw-r')) || 0 };
-}
+/* the bottom-right corner of the screen, where the cursors wait */
+const parkAt = (i) => ({ x: scrollX + innerWidth - T.parkPoint.margin - i * T.parkPoint.spacing, y: scrollY + innerHeight - T.parkPoint.margin });
+const clearInline = (el) => { for (const prop of ['transform', 'translate', 'rotate', 'scale']) el.style.removeProperty(prop); };
 
 /* ------------------------------------------------------------ the cursors' layer */
 function makeLayer(cast) {
   const layer = document.createElement('div');
   layer.className = 'swarm';
   layer.setAttribute('aria-hidden', 'true');
+  layer.style.height = `${pageH()}px`;
   const add = (cls, parent = layer, tag = 'div') => { const el = document.createElement(tag); el.className = cls; parent.append(el); return el; };
   const guides = add('swarm-guides');
   for (let i = 0; i < 12; i += 1) guides.append(document.createElement('span'));
@@ -129,14 +143,15 @@ function makeLayer(cast) {
   return { layer, guides, caret, swatch, actors, tick: () => add('swarm-tick') };
 }
 
-/* The Writer inks a copy of the headline over the real one, which stays in place (and is what
+/* The Writer inks a copy of a heading over the real one, which stays in place (and is what
    assistive technology reads). Computed styles are copied element by element, so the copy keeps the
-   headline's font, italics and line breaks outside the hero. */
+   heading's font, italics and line breaks outside its section. */
 const COPIED = ['font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'line-height', 'letter-spacing', 'word-spacing', 'color', 'text-transform', 'font-variation-settings', 'font-feature-settings', 'font-optical-sizing', 'text-wrap', 'white-space', 'display', 'vertical-align', 'text-align'];
-function inkCopy(h1, home, layer) {
-  const copy = h1.cloneNode(true);
+function inkCopy(heading, layer) {
+  const home = rectOf(heading);
+  const copy = heading.cloneNode(true);
   copy.removeAttribute('id');
-  const from = [h1, ...h1.querySelectorAll('*')];
+  const from = [heading, ...heading.querySelectorAll('*')];
   const to = [copy, ...copy.querySelectorAll('*')];
   from.forEach((el, i) => {
     const cs = getComputedStyle(el);
@@ -160,18 +175,19 @@ function inkCopy(h1, home, layer) {
     t.replaceWith(frag);
   }
   layer.append(copy);
-  return { copy, chars: chars.map((el) => { const r = el.getBoundingClientRect(); return { el, x: r.right, y: r.top, h: r.height }; }) };
+  return { heading, copy, chars: chars.map((el) => { const r = rectOf(el); return { el, x: r.x + r.w, y: r.y, h: r.h }; }) };
 }
 
 /* ------------------------------------------------------------ the schedule */
-/* Who does what, and when, at a given pace (1 = the full feel; lower is faster). Greedy: each piece
-   goes to the mover who would finish it first; the Writer inks the headline once it is home; the
-   Designer inks the main button after its moves; the Reviewer proofs last; each cursor parks when
-   it is done. */
-function plan(pieces, cast, origin, pace, rng, h) {
+/* Who does what, and when, at a given pace (1 = the full feel; lower is quicker). Greedy: each
+   piece goes to the mover who would finish it first; the Writer inks the heading once its piece is
+   home; the Designer inks the main button (the intro only); the Reviewer proofs last; each cursor
+   parks when it is done. */
+function plan(job, cast, pace, rng) {
   const s = [];
   const dur = (ms) => ms * pace;
-  const cur = cast.map((c, i) => ({ ...c, i, pos: clampV({ x: origin.x + Math.cos((i / cast.length) * 2 * Math.PI) * T.spread, y: origin.y + Math.sin((i / cast.length) * 2 * Math.PI) * T.spread }), free: T.swarm }));
+  const o = job.origin;
+  const cur = cast.map((c, i) => ({ ...c, i, pos: clampP({ x: o.x + Math.cos((i / cast.length) * 2 * Math.PI) * T.spread, y: o.y + Math.sin((i / cast.length) * 2 * Math.PI) * T.spread }), free: T.swarm }));
   cur.forEach((c, i) => { const t0 = Math.min(i * T.stagger, T.swarm / 2); s.push({ c: c.id, k: 'swarm', t: t0, d: T.swarm - t0, to: c.pos }); });
   const travel = (c, to, w) => {
     const d = Math.max(T.travelMin, fitts(dist(c.pos, to), w) * pace);
@@ -191,36 +207,34 @@ function plan(pieces, cast, origin, pace, rng, h) {
   /* the moves */
   const writer = who('writer');
   const movers = cur.filter((c) => c !== writer || cur.length === 1);
-  let headlineHome = 0;
-  for (const piece of pieces) {
-    const grab = clampV(grabAt(piece.scattered));
-    const drop = clampV(grabAt(piece.home));
+  let headingHome = 0;
+  for (const piece of job.pieces) {
+    const grab = clampP(grabAt(piece.scattered));
+    const drop = clampP(grabAt(piece.home));
+    const w = Math.min(piece.home.w, piece.home.h);
     const work = dur(T.press) + dur(T.drag) + dur(T.release);
-    const c = movers.reduce((best, m) => {
-      const f = m.free + Math.max(T.travelMin, fitts(dist(m.pos, grab), Math.min(piece.home.w, piece.home.h)) * pace) + work;
-      const bf = best.free + Math.max(T.travelMin, fitts(dist(best.pos, grab), Math.min(piece.home.w, piece.home.h)) * pace) + work;
-      return f < bf ? m : best;
-    });
+    const finish = (m) => m.free + Math.max(T.travelMin, fitts(dist(m.pos, grab), w) * pace) + work;
+    const c = movers.reduce((best, m) => (finish(m) < finish(best) ? m : best));
     say(c, `moving ${piece.tag}`);
-    travel(c, grab, Math.min(piece.home.w, piece.home.h));
+    travel(c, grab, w);
     s.push({ c: c.id, k: 'press', t: c.free, d: dur(T.press), piece });
     c.free += dur(T.press);
     s.push({ c: c.id, k: 'drag', t: c.free, d: dur(T.drag), piece, from: grab, to: drop });
     c.free += dur(T.drag);
     c.pos = drop;
     c.free += dur(T.release);
-    if (piece.tag === 'headline') headlineHome = c.free;
+    if (job.ink && piece.el.contains(job.ink.heading)) headingHome = c.free;
   }
 
-  /* the Writer inks the headline once it is home */
-  if (writer && h) {
-    writer.free = Math.max(writer.free, headlineHome);
-    const first = h.chars[0];
-    say(writer, 'setting headline');
-    if (first) travel(writer, clampV({ x: first.x - 8, y: first.y + first.h - 4 }), T.minWidth);
+  /* the Writer inks the heading once it is home */
+  if (writer && job.ink) {
+    writer.free = Math.max(writer.free, headingHome);
+    const first = job.ink.chars[0];
+    say(writer, `setting ${job.inkName}`);
+    if (first) travel(writer, clampP({ x: first.x - 8, y: first.y + first.h - 4 }), T.minWidth);
     const offsets = [];
     let t = 0;
-    for (let i = 0; i < h.chars.length; i += 1) {
+    for (let i = 0; i < job.ink.chars.length; i += 1) {
       t += T.typeMin + (T.typeMax - T.typeMin) * rng() ** T.typeSkew * pace;
       offsets.push(t);
     }
@@ -228,13 +242,12 @@ function plan(pieces, cast, origin, pace, rng, h) {
     writer.free += t;
   }
 
-  /* the Designer inks the main button */
+  /* the Designer inks the main button (the intro only) */
   const designer = who('designer');
-  const button = document.querySelector('.hero .btn-row .btn, .hero .btn-row a');
-  if (designer && button) {
+  if (designer && job.button) {
     say(designer, 'inking accent');
-    const r = rectOf(button);
-    travel(designer, clampV({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), Math.min(r.w, r.h));
+    const r = rectOf(job.button);
+    travel(designer, clampP({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), Math.min(r.w, r.h));
     s.push({ c: designer.id, k: 'swatch', t: designer.free, d: dur(T.swatch), at: designer.pos });
     designer.free += dur(T.swatch);
   }
@@ -243,8 +256,8 @@ function plan(pieces, cast, origin, pace, rng, h) {
   const reviewer = who('reviewer') || cur[cur.length - 1];
   reviewer.free = Math.max(...cur.map((c) => c.free));
   say(reviewer, 'proofing');
-  const order = [...pieces].sort((a, b) => a.home.y - b.home.y || a.home.x - b.home.x);
-  const marks = order.map((p) => clampV(checkAt(p.home)));
+  const order = [...job.pieces].sort((a, b) => a.home.y - b.home.y || a.home.x - b.home.x);
+  const marks = order.map((p) => clampP(checkAt(p.home)));
   if (marks[0]) travel(reviewer, marks[0], T.minWidth);
   const legs = marks.slice(1).map((m, i) => dist(marks[i], m));
   const total = legs.reduce((a, b) => a + b, 0);
@@ -280,206 +293,259 @@ const loadGsap = () =>
         document.head.append(s);
       }).catch((e) => { gsapReady = undefined; throw e; }));
 
-let playing = null;
+/** The running assembly's timeline, so a newer one can finish it first. */
+let current = null;
 let replayButton = null;
 
-/** Removes every inline transform the intro may have left on a piece. */
-const clearInline = (el) => {
-  for (const prop of ['transform', 'translate', 'rotate', 'scale']) el.style.removeProperty(prop);
-};
-
-/** Sends every scattered piece home at once and clears the intro's classes (the plain page). */
-function settle() {
-  for (const [sel] of PIECES) {
-    const el = document.querySelector(sel);
-    if (el) clearInline(el);
+/**
+ * Plays one assembly. `job.pieces` hold { el, tag, sc } (sc: the scatter, already applied by CSS or
+ * inline); the rest is measured here. Resolves when it has ended. Throws only before anything moves.
+ */
+function assemble(gsap, job) {
+  current?.progress(1);
+  const pieces = [];
+  for (const p of job.pieces) {
+    gsap.set(p.el, { clearProps: 'transform' });
+    clearInline(p.el);
+    const home = rectOf(p.el);
+    if (home.w === 0 || home.h === 0) continue;
+    pieces.push({ ...p, home, scattered: { ...home, x: home.x + p.sc.x, y: home.y + p.sc.y } });
   }
-  html.classList.remove('swarm-intro', 'swarm-safe');
-  html.classList.add('swarm-playing');
-  document.dispatchEvent(new CustomEvent('swarm:done'));
+  if (pieces.length === 0) return Promise.resolve();
+
+  const cast = phoneQ.matches ? CAST.filter((c) => PHONE_CAST.includes(c.id)) : CAST;
+  const ui = makeLayer(cast);
+  const ink = job.heading ? inkCopy(job.heading, ui.layer) : null;
+  const run = { pieces, ink, inkName: job.inkName, button: job.button, origin: job.origin(pieces) };
+  const seed = baseSeed + runs;
+  runs += 1;
+  let built = plan(run, cast, 1, rngFrom(seed));
+  if (built.total > job.budget) built = plan(run, cast, Math.max(T.minPace, (job.budget / built.total) * 0.97), rngFrom(seed));
+
+  for (const p of pieces) gsap.set(p.el, { x: p.sc.x, y: p.sc.y, rotation: p.sc.r });
+  if (job.grid) { const r = rectOf(job.grid); gsap.set(ui.guides, { x: r.x, y: r.y, width: r.w, height: Math.min(r.h, innerHeight) }); }
+
+  return new Promise((resolve) => {
+    let tl = null;
+    const width = innerWidth;
+    // a width change re-lays the page out, and a hidden tab should not leave pieces half-way: end at once
+    const onResize = () => { if (innerWidth !== width) tl?.progress(1); };
+    const onHidden = () => { if (document.visibilityState === 'hidden') tl?.progress(1); };
+    const finish = () => {
+      for (const p of pieces) { gsap.set(p.el, { clearProps: 'transform' }); clearInline(p.el); }
+      ink?.heading.classList.remove('swarm-ghost');
+      ui.layer.remove();
+      if (current === tl) current = null;
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onHidden);
+      // nothing moves afterwards: stop GSAP's frame loop unless something else is animating
+      if (!gsap.globalTimeline.getChildren().some((x) => x !== tl && x.isActive())) gsap.ticker.sleep();
+      resolve();
+    };
+    tl = gsap.timeline({ onComplete: finish });
+    const sec = (ms) => ms / 1000;
+    const fade = (ms) => sec(ms * 0.3);
+    cast.forEach((c, i) => { const p = parkAt(i); gsap.set(ui.actors.get(c.id).el, { x: p.x, y: p.y, opacity: 0 }); });
+    gsap.set([ui.guides, ui.swatch, ui.caret], { opacity: 0 });
+
+    for (const st of built.steps) {
+      const a = ui.actors.get(st.c);
+      const t = sec(st.t);
+      switch (st.k) {
+        case 'swarm':
+          tl.set(a.el, { opacity: 1 }, t);
+          tl.to(a.el, { x: st.to.x, y: st.to.y, duration: sec(st.d), ease: EASE.swarm }, t);
+          break;
+        case 'say':
+          tl.call(() => { a.task.textContent = st.words; }, [], t);
+          break;
+        case 'travel': {
+          const proxy = { t: 0 };
+          const setX = gsap.quickSetter(a.el, 'x', 'px');
+          const setY = gsap.quickSetter(a.el, 'y', 'px');
+          tl.to(proxy, { t: 1, duration: sec(st.d), ease: EASE.travel, onUpdate: () => { const q = at(st.p, proxy.t); setX(q.x); setY(q.y); } }, t);
+          break;
+        }
+        case 'flash':
+          tl.to(ui.guides, { opacity: 1, duration: fade(st.d) }, t);
+          tl.to(ui.guides, { opacity: 0, duration: fade(st.d) }, t + sec(st.d) - fade(st.d));
+          break;
+        case 'press': {
+          const r = st.piece.scattered;
+          const corners = [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]];
+          tl.call(() => a.crops.forEach((el, i) => gsap.set(el, { x: corners[i][0], y: corners[i][1] })), [], t);
+          tl.to(a.crops, { opacity: 1, duration: fade(st.d) }, t);
+          tl.to(a.el, { scaleX: 1.12, scaleY: 0.86, duration: sec(st.d) / 2, yoyo: true, repeat: 1 }, t);
+          break;
+        }
+        case 'drag':
+          tl.to(st.piece.el, { x: 0, y: 0, rotation: 0, duration: sec(st.d), ease: EASE.drag }, t);
+          tl.to(a.crops, { opacity: 0, duration: fade(st.d) }, t);
+          tl.to(a.el, { x: st.to.x, y: st.to.y, duration: sec(st.d), ease: EASE.drag }, t);
+          break;
+        case 'type':
+          if (!ink) break;
+          tl.call(() => ink.heading.classList.add('swarm-ghost'), [], t);
+          st.offsets.forEach((off, i) => {
+            const ch = ink.chars[i];
+            if (!ch) return;
+            tl.set(ch.el, { visibility: 'visible' }, t + sec(off));
+            tl.set(ui.caret, { x: ch.x, y: ch.y, height: ch.h, opacity: 1 }, t + sec(off));
+            tl.set(a.el, { x: ch.x + T.caret.x, y: ch.y + ch.h + T.caret.y }, t + sec(off));
+          });
+          tl.set(ui.caret, { opacity: 0 }, t + sec(st.d));
+          tl.call(() => ink.heading.classList.remove('swarm-ghost'), [], t + sec(st.d));
+          tl.to(ink.copy, { opacity: 0, duration: fade(T.parkMs) }, t + sec(st.d));
+          break;
+        case 'swatch':
+          tl.set(ui.swatch, { x: st.at.x, y: st.at.y }, t);
+          tl.to(ui.swatch, { opacity: 1, duration: fade(st.d) }, t);
+          tl.to(ui.swatch, { opacity: 0, duration: fade(st.d) }, t + sec(st.d) - fade(st.d));
+          break;
+        case 'tick': {
+          const tick = ui.tick();
+          gsap.set(tick, { x: st.at.x, y: st.at.y, opacity: 0 });
+          tl.to(tick, { opacity: 1, duration: fade(T.review) }, t);
+          tl.to(tick, { opacity: 0, duration: sec(T.parkMs) }, sec(built.total - T.parkMs));
+          break;
+        }
+        case 'park':
+          tl.to(a.el, { x: st.to.x, y: st.to.y, opacity: 0, duration: sec(st.d), ease: EASE.park }, t);
+          break;
+      }
+    }
+    current = tl;
+    window.addEventListener('resize', onResize);
+    document.addEventListener('visibilitychange', onHidden);
+    document.dispatchEvent(new CustomEvent('swarm:start', { detail: { name: job.name, seed, totalMs: built.total, pieces: pieces.length } }));
+    if (params.get('skip') === '1') tl.progress(1);
+  });
 }
 
-async function play() {
-  if (playing) return;
-  playing = 'loading';
-  if (replayButton) replayButton.disabled = true;
-  try { sessionStorage.setItem(SEEN, '1'); } catch { /* storage blocked: the intro may play again next load */ }
+/** Runs an assembly; on any error before it plays, the pieces simply go home. */
+async function play(job) {
   let gsap;
   try {
     gsap = await loadGsap();
   } catch {
-    settle();
-    playing = null;
-    if (replayButton) replayButton.disabled = false;
-    return;
-  }
-
-  // the headline's letters are measured for the Writer: wait for the web fonts, but not for long
-  await Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1200))]);
-  // too slow: the CSS safety mark has already brought the page home, so it stays home
-  if (html.classList.contains('swarm-safe') && !html.classList.contains('swarm-playing')) {
-    settle();
-    playing = null;
-    if (replayButton) replayButton.disabled = false;
+    for (const p of job.pieces) clearInline(p.el);
     return;
   }
   try {
-    run(gsap);
+    await assemble(gsap, job);
   } catch (e) {
-    console.warn('fx/swarm.js: the intro could not play', e);
-    document.querySelector('.swarm')?.remove();
-    settle();
-    playing = null;
-    if (replayButton) replayButton.disabled = false;
+    console.warn('fx/swarm.js: the swarm could not play', e);
+    document.querySelectorAll('.swarm').forEach((el) => el.remove());
+    for (const p of job.pieces) clearInline(p.el);
   }
 }
 
-/** Measures, schedules and plays the intro with GSAP; throws only before anything plays. */
-function run(gsap) {
-  /* where each piece belongs (no transform) and where it starts (its scatter) */
+/* ------------------------------------------------------------ the intro */
+const readScatter = (el) => {
+  const cs = getComputedStyle(el);
+  return { x: parseFloat(cs.getPropertyValue('--sw-x')) || 0, y: parseFloat(cs.getPropertyValue('--sw-y')) || 0, r: parseFloat(cs.getPropertyValue('--sw-r')) || 0 };
+};
+const heroJob = () => ({
+  name: 'intro',
+  pieces: HERO_PIECES.map(([sel, tag]) => ({ el: document.querySelector(sel), tag })).filter((p) => p.el).map((p) => ({ ...p, sc: readScatter(p.el) })),
+  heading: document.querySelector('.hero h1'),
+  inkName: 'headline',
+  button: document.querySelector('.hero .btn-row .btn, .hero .btn-row a'),
+  grid: document.querySelector('.hero .wrap'),
+  budget: T.introBudget,
+  origin: (pieces) => {
+    const h = pieces.find((p) => p.tag === 'headline')?.home;
+    return h ? { x: h.x + h.w / 2, y: h.y + h.h / 2 } : { x: scrollX + innerWidth / 2, y: scrollY + innerHeight / 2 };
+  },
+});
+const scatterInline = (p) => { p.el.style.transform = `translate(${p.sc.x}px, ${p.sc.y}px) rotate(${p.sc.r}deg)`; };
+
+let introPlaying = false;
+async function intro() {
+  if (introPlaying) return;
+  introPlaying = true;
+  if (replayButton) replayButton.disabled = true;
+  try { sessionStorage.setItem(SEEN, '1'); } catch { /* storage blocked: the intro may play again next load */ }
+  const job = heroJob();
+  await loadGsap().catch(() => { /* play() sends the pieces home */ });
+  // the headline's letters are measured for the Writer: wait for the web fonts, but not for long
+  await Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1200))]);
+  // too slow: the CSS safety mark has already brought the page home, so it stays home
+  const tooLate = html.classList.contains('swarm-safe') && !html.classList.contains('swarm-playing');
+  if (!tooLate) job.pieces.forEach(scatterInline); // the same offsets inline, so nothing moves at the handover
   html.classList.add('swarm-playing');
-  const pieces = [];
-  for (const [sel, tag] of PIECES) {
-    const el = document.querySelector(sel);
-    if (!el) continue;
-    gsap.set(el, { clearProps: 'transform' });
-    const home = rectOf(el);
-    if (!shown(home)) continue;
-    const sc = readScatter(el);
-    pieces.push({ el, tag, home, sc, scattered: { ...home, x: home.x + sc.x, y: home.y + sc.y } });
-  }
-  if (pieces.length === 0) {
-    settle();
-    playing = null;
-    if (replayButton) replayButton.disabled = false;
-    return;
-  }
+  html.classList.remove('swarm-intro', 'swarm-safe');
+  if (tooLate) job.pieces.forEach((p) => clearInline(p.el));
+  else await play(job);
+  introPlaying = false;
+  if (replayButton) replayButton.disabled = false;
+  document.dispatchEvent(new CustomEvent('swarm:done', { detail: { name: 'intro' } }));
+}
 
-  const params = new URLSearchParams(location.search);
-  const seed = /^\d+$/.test(params.get('seed') || '') ? Number(params.get('seed')) : Math.floor(Math.random() * 2 ** 31);
-  const cast = phoneQ.matches ? CAST.filter((c) => PHONE_CAST.includes(c.id)) : CAST;
-  const ui = makeLayer(cast);
-  const h1piece = pieces.find((p) => p.tag === 'headline');
-  const ink = h1piece ? inkCopy(h1piece.el, h1piece.home, ui.layer) : null;
-  const origin = h1piece ? { x: h1piece.home.x + h1piece.home.w / 2, y: h1piece.home.y + h1piece.home.h / 2 } : { x: innerWidth / 2, y: innerHeight / 2 };
+/* ------------------------------------------------------------ the sections, on scroll */
+function sectionJob(section, rng) {
+  const all = [...section.querySelectorAll(SECTION_PIECES)];
+  const pieces = all
+    .filter((el) => !all.some((other) => other !== el && other.contains(el)))
+    .map((el) => {
+      const kind = Object.keys(NAMES).find((k) => el.classList.contains(k));
+      const sign = rng() < 0.5 ? -1 : 1;
+      const [y0, y1] = T.scatter.y;
+      return { el, tag: kind ? NAMES[kind] : 'link', sc: { x: sign * (0.4 + 0.6 * rng()) * T.scatter.x, y: y0 + (y1 - y0) * rng(), r: (rng() * 2 - 1) * T.scatter.r } };
+    });
+  return {
+    name: section.id || 'section',
+    pieces,
+    heading: section.querySelector('.section-head h2'),
+    inkName: 'heading',
+    grid: section.querySelector(':scope > .wrap'),
+    budget: T.sectionBudget,
+    origin: (ps) => {
+      const r = ps[0]?.home;
+      return r ? { x: r.x + Math.min(r.w, innerWidth) / 2, y: r.y + 40 } : { x: scrollX + innerWidth / 2, y: scrollY + innerHeight / 2 };
+    },
+  };
+}
 
-  let built = plan(pieces, cast, origin, 1, rngFrom(seed), ink);
-  if (built.total > T.budget) built = plan(pieces, cast, origin, Math.max(T.minPace, (T.budget / built.total) * 0.97), rngFrom(seed), ink);
+function watchSections() {
+  const rng = rngFrom(baseSeed ^ 0x5eed);
+  const jobs = new Map();
+  // a section already on screen when the page opens is left as it is
+  const fresh = [...document.querySelectorAll(SECTIONS)].filter((s) => s.getBoundingClientRect().top >= innerHeight);
 
-  for (const p of pieces) gsap.set(p.el, { x: p.sc.x, y: p.sc.y, rotation: p.sc.r });
-  const hero = document.querySelector('.hero .wrap');
-  if (hero) { const r = rectOf(hero); gsap.set(ui.guides, { x: r.x, y: r.y, width: r.w, height: Math.min(r.h, innerHeight - r.y) }); }
-
-  const tl = gsap.timeline({ onComplete: finish });
-  const sec = (ms) => ms / 1000;
-  const fade = (ms) => sec(ms * 0.3);
-  const pos = new Map();
-  cast.forEach((c, i) => { const p = parkAt(i); gsap.set(ui.actors.get(c.id).el, { x: p.x, y: p.y, opacity: 0 }); pos.set(c.id, p); });
-  gsap.set([ui.guides, ui.swatch, ui.caret], { opacity: 0 });
-
-  for (const st of built.steps) {
-    const a = ui.actors.get(st.c);
-    const t = sec(st.t);
-    switch (st.k) {
-      case 'swarm':
-        tl.set(a.el, { opacity: 1 }, t);
-        tl.to(a.el, { x: st.to.x, y: st.to.y, duration: sec(st.d), ease: EASE.swarm }, t);
-        break;
-      case 'say':
-        tl.call(() => { a.task.textContent = st.words; }, [], t);
-        break;
-      case 'travel': {
-        const proxy = { t: 0 };
-        const setX = gsap.quickSetter(a.el, 'x', 'px');
-        const setY = gsap.quickSetter(a.el, 'y', 'px');
-        tl.to(proxy, { t: 1, duration: sec(st.d), ease: EASE.travel, onUpdate: () => { const q = at(st.p, proxy.t); setX(q.x); setY(q.y); } }, t);
-        break;
-      }
-      case 'flash':
-        tl.to(ui.guides, { opacity: 1, duration: fade(st.d) }, t);
-        tl.to(ui.guides, { opacity: 0, duration: fade(st.d) }, t + sec(st.d) - fade(st.d));
-        break;
-      case 'press': {
-        const r = st.piece.scattered;
-        const corners = [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]];
-        tl.call(() => a.crops.forEach((el, i) => gsap.set(el, { x: corners[i][0], y: corners[i][1] })), [], t);
-        tl.to(a.crops, { opacity: 1, duration: fade(st.d) }, t);
-        tl.to(a.el, { scaleX: 1.12, scaleY: 0.86, duration: sec(st.d) / 2, yoyo: true, repeat: 1 }, t);
-        break;
-      }
-      case 'drag':
-        tl.to(st.piece.el, { x: 0, y: 0, rotation: 0, duration: sec(st.d), ease: EASE.drag }, t);
-        tl.to(a.crops, { opacity: 0, duration: fade(st.d) }, t);
-        tl.to(a.el, { x: st.to.x, y: st.to.y, duration: sec(st.d), ease: EASE.drag }, t);
-        break;
-      case 'type':
-        if (!ink || !h1piece) break;
-        tl.call(() => h1piece.el.classList.add('swarm-ghost'), [], t);
-        st.offsets.forEach((off, i) => {
-          const ch = ink.chars[i];
-          if (!ch) return;
-          tl.set(ch.el, { visibility: 'visible' }, t + sec(off));
-          tl.set(ui.caret, { x: ch.x, y: ch.y, height: ch.h, opacity: 1 }, t + sec(off));
-          tl.set(a.el, { x: ch.x + T.caret.x, y: ch.y + ch.h + T.caret.y }, t + sec(off));
-        });
-        tl.set(ui.caret, { opacity: 0 }, t + sec(st.d));
-        tl.call(() => h1piece.el.classList.remove('swarm-ghost'), [], t + sec(st.d));
-        tl.to(ink.copy, { opacity: 0, duration: fade(T.parkMs) }, t + sec(st.d));
-        break;
-      case 'swatch':
-        tl.set(ui.swatch, { x: st.at.x, y: st.at.y }, t);
-        tl.to(ui.swatch, { opacity: 1, duration: fade(st.d) }, t);
-        tl.to(ui.swatch, { opacity: 0, duration: fade(st.d) }, t + sec(st.d) - fade(st.d));
-        break;
-      case 'tick': {
-        const tick = ui.tick();
-        gsap.set(tick, { x: st.at.x, y: st.at.y, opacity: 0 });
-        tl.to(tick, { opacity: 1, duration: fade(T.review) }, t);
-        tl.to(tick, { opacity: 0, duration: sec(T.parkMs) }, sec(built.total - T.parkMs));
-        break;
-      }
-      case 'park':
-        tl.to(a.el, { x: st.to.x, y: st.to.y, opacity: 0, duration: sec(st.d), ease: EASE.park }, t);
-        break;
+  /* coming close (still below the screen): scatter its pieces, and show fx's reveals there as done */
+  const near = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting || jobs.has(e.target)) continue;
+      if (e.target.getBoundingClientRect().top < innerHeight) continue; // already showing: leave it
+      const job = sectionJob(e.target, rng);
+      jobs.set(e.target, job);
+      e.target.querySelectorAll('.fx-split, .fx-rise, .fx-curtain').forEach((el) => el.classList.add('is-in', 'fx-done'));
+      job.pieces.forEach(scatterInline);
+      near.unobserve(e.target);
+      loadGsap().catch(() => job.pieces.forEach((p) => clearInline(p.el)));
     }
-  }
-  playing = tl;
+  }, { rootMargin: '0px 0px 60% 0px' });
 
-  function finish() {
-    // GSAP's clearProps can leave an identity transform behind, so the inline styles go too
-    for (const p of pieces) { gsap.set(p.el, { clearProps: 'transform' }); clearInline(p.el); }
-    h1piece?.el.classList.remove('swarm-ghost');
-    ui.layer.remove();
-    html.classList.remove('swarm-intro', 'swarm-safe');
-    playing = null;
-    if (replayButton) replayButton.disabled = false;
-    window.removeEventListener('resize', onResize);
-    document.removeEventListener('visibilitychange', onHidden);
-    // nothing moves afterwards: stop GSAP's frame loop unless something else is animating
-    if (!gsap.globalTimeline.getChildren().some((x) => x !== tl && x.isActive())) gsap.ticker.sleep();
-    document.dispatchEvent(new CustomEvent('swarm:done'));
-  }
-  const width = innerWidth;
-  const onResize = () => { if (innerWidth !== width) skip(); };
-  window.addEventListener('resize', onResize);
-  document.addEventListener('visibilitychange', onHidden);
-  document.dispatchEvent(new CustomEvent('swarm:start', { detail: { seed, totalMs: built.total, pieces: pieces.length } }));
-  if (params.get('skip') === '1') tl.progress(1);
-}
+  /* in view: assemble it */
+  const enter = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const job = jobs.get(e.target);
+      if (!e.isIntersecting || !job) continue;
+      enter.unobserve(e.target);
+      play(job).then(() => document.dispatchEvent(new CustomEvent('swarm:done', { detail: { name: job.name } })));
+    }
+  }, { rootMargin: '0px 0px -25% 0px' });
 
-/** Ends the intro at once on its end state (a resize, a hidden tab). */
-function skip() {
-  if (playing && playing !== 'loading') playing.progress(1);
-}
-function onHidden() {
-  if (document.visibilityState === 'hidden') skip();
+  for (const s of fresh) { near.observe(s); enter.observe(s); }
 }
 
 /* ------------------------------------------------------------ start */
 function replay() {
-  if (playing || reducedQ.matches) return;
+  if (introPlaying || reducedQ.matches) return;
   if (scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
-  play();
+  heroJob().pieces.forEach(scatterInline);
+  intro();
 }
 
 if (!reducedQ.matches && html.dataset.motion !== 'off') {
@@ -492,8 +558,8 @@ if (!reducedQ.matches && html.dataset.motion !== 'off') {
 }
 reducedQ.addEventListener?.('change', (e) => {
   if (!e.matches) return;
-  skip();
-  settle();
+  current?.progress(1);
+  document.querySelectorAll('.swarm').forEach((el) => el.remove());
   replayButton?.remove();
   replayButton = null;
 });
@@ -501,9 +567,12 @@ reducedQ.addEventListener?.('change', (e) => {
 if (html.classList.contains('swarm-intro')) {
   // the page may have opened scrolled (a link to a section, or back from a case study)
   if (scrollY > innerHeight / 2) {
-    settle();
+    html.classList.remove('swarm-intro', 'swarm-safe');
+    html.classList.add('swarm-playing');
     try { sessionStorage.setItem(SEEN, '1'); } catch { /* ignore */ }
+    document.dispatchEvent(new CustomEvent('swarm:done', { detail: { name: 'intro' } }));
   } else {
-    play();
+    intro();
   }
 }
+if (motionOK()) watchSections();
