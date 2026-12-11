@@ -1,0 +1,54 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Block from './Block.astro';
+
+interface Props {
+  about: string;
+  experience: Array<CollectionEntry<'experience'>>;
+}
+const { about, experience } = Astro.props;
+---
+
+<Block id="about">
+  <h2 class="heading label">About</h2>
+  <p class="about">{about}</p>
+  <ul role="list" class="timeline">
+    {
+      experience.map((item) => (
+        <li class="item">
+          <span class="years label muted">
+            {item.data.start}–{item.data.end}
+          </span>
+          <span class="what">{item.data.title}</span>
+          <span class="muted">{item.data.org}</span>
+        </li>
+      ))
+    }
+  </ul>
+</Block>
+
+<style>
+  .heading {
+    margin-block-end: var(--space-5);
+    color: var(--color-ink-muted);
+  }
+
+  .about {
+    max-width: var(--size-measure);
+    margin-block-end: var(--space-5);
+  }
+
+  .timeline {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .item {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .what {
+    font-weight: var(--type-weight-label);
+  }
+</style>

@@ -35,3 +35,12 @@ credentials.json
 service-account*.json
 client_secret*.json
 token.json
+
+# Astro build and test output
+dist/
+.astro/
+.vercel/
+coverage/
+test-results/
+playwright-report/
+.lighthouseci/

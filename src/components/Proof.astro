@@ -1,0 +1,51 @@
+---
+import Block from './Block.astro';
+import type { Profile } from '../content/schemas';
+
+interface Props {
+  proof: Profile['proof'];
+}
+const { proof } = Astro.props;
+---
+
+<Block id="proof" label="Proof">
+  <ul role="list" class="facts">
+    {
+      proof.map((fact) => (
+        <li class="fact">
+          <span class="value">{fact.value}</span>
+          <span class="name label">{fact.label}</span>
+          <span class="detail muted">{fact.detail}</span>
+        </li>
+      ))
+    }
+  </ul>
+</Block>
+
+<style>
+  .facts {
+    display: grid;
+    grid-template-columns: var(--grid-proof-columns);
+    gap: var(--space-5);
+  }
+
+  .fact {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-4);
+    border-inline-start: var(--size-hairline) solid var(--color-rule);
+  }
+
+  .value {
+    font-family: var(--font-display);
+    font-size: var(--type-step-3);
+    line-height: var(--type-leading-tight);
+    letter-spacing: var(--type-tracking-display);
+  }
+
+  .detail {
+    font-size: var(--type-step--1);
+    line-height: var(--type-leading-snug);
+  }
+</style>

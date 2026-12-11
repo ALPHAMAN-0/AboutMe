@@ -1,0 +1,63 @@
+---
+title: "Stock audit app and invoice generator"
+order: 6
+block: "case-tools"
+summary: "Two free web tools for local business owners: a stock audit app that writes to Google Sheets and a multi-business invoice generator."
+description: "Two free web tools for local business owners: a stock audit app that writes to Google Sheets, and an invoice generator for several businesses."
+kind: "client"
+year: "[[go-live year]]"
+status: "Live, behind a login"
+stack: ["Google Sheets", "Vercel", "[[stack]]"]
+problem: "One shop owner needed fast stock counts without paying for inventory software. Another paid for a separate invoicing tool for each business."
+result:
+  value: "2"
+  label: "free tools, both live and holding real business data"
+  source: "CV (Experience); websites.html (scripts/build_case_pages.py) and index.html on main"
+links: []
+---
+
+## Problem
+
+Two friends run local businesses. Each had a job that cost time or money.
+
+The first runs a shop. He needed fast stock counts without paying for inventory software. He already kept everything in a Google Sheet.
+
+The second runs several businesses. He paid for a separate invoicing tool for each one.
+
+## Architecture
+
+Each tool fits a habit the owner already had, so there was nothing new to learn.
+
+**Stock audit app**
+
+- **Search.** Find a product as you type.
+- **Price and count.** Set both for each item on the shelf.
+- **Storage.** Every change writes straight to the owner's Google Sheet, the one he already used.
+
+An audit is simple: search a product, set its price and count, then move to the next item on the shelf. Each change lands in the sheet at once.
+
+**Invoice generator**
+
+- **One account.** Invoices for all of his businesses in one place.
+- **Dashboard.** Create, view and track each invoice.
+- **No subscription.** Free, with no limit per business.
+
+He creates an invoice for any of his businesses from the same dashboard, then tracks it there.
+
+Both tools are hosted on Vercel. Both sit behind a login, and each owner keeps the only login.
+
+## Impact
+
+Both tools are part of my client work since 2025, built and deployed for local businesses and shipped free. Both are live. They hold real prices, stock and invoices, and they cost the owners nothing. The invoice generator puts all of the second owner's businesses in one free account.
+
+Because the tools edit a shop's real prices and stock, this page explains how they work instead of linking to them. There are no screenshots for the same reason.
+
+- Go-live dates: [[go-live dates]]
+- Use: [[businesses served or invoices created]]
+
+## Stack
+
+- Google Sheets as the stock audit app's storage
+- Vercel for hosting
+- A login on each tool, with access for the owner only
+- Framework and language: [[stack]]

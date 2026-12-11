@@ -1,0 +1,60 @@
+---
+title: "MegaBazar storefront"
+order: 5
+block: "case-products"
+summary: "An online store built alone in Next.js: category pages, product pages, search, a cart and a checkout with a test payment screen."
+description: "MegaBazar, an online store Siam Hossain built alone in Next.js: category and product pages, search, a cart and a checkout with a test payment screen."
+kind: "product"
+year: "[[year built]]"
+status: "Personal build"
+stack: ["Next.js", "Server actions"]
+problem: "An online store has many moving parts: catalogue, search, product pages, cart and checkout, and each step hands data to the next."
+result:
+  value: "Solo"
+  label: "Built alone in Next.js, from catalogue to checkout"
+  source: "ecommerce.html (scripts/build_case_pages.py) and index.html on main"
+cover: "../../assets/projects/megabazar/homepage.png"
+coverAlt: "The MegaBazar home page: search bar, category menu and a sale banner"
+links: []
+---
+
+## Problem
+
+An online store has many moving parts. People browse a category, search, read a product page, fill a cart and check out. Each step hands data to the next.
+
+MegaBazar is a storefront I built alone in Next.js, in my second year at AIUB. It covers every step from the home page to the checkout.
+
+## Architecture
+
+The store has six main views:
+
+- **Home page.** A search bar, a category menu and a sale banner, so a visitor can start from either search or a category.
+- **Category page.** A grid of products for one category, with filters down the side.
+- **Search.** Results as product cards, with the same filters.
+- **Product page.** Photos, price, stock and the add-to-cart button.
+- **Cart.** Change quantities and see the total before you check out.
+- **Checkout.** A shipping address, then cash on delivery, bKash or card. Payment goes to a test payment screen, not a real gateway.
+
+Two design choices shaped the code:
+
+- Server actions handle most of the store's write paths. For this store they beat API routes.
+- Cart state lives in the URL until checkout.
+
+![A product page with photos, price and the add-to-cart button](../../assets/projects/megabazar/product-page.png)
+
+## Impact
+
+MegaBazar is a personal build, not a client store. Its value is what it taught me. The test payment screen taught me more about checkout than a real one would have.
+
+It follows an earlier project, [ShoeVista](https://github.com/ALPHAMAN-0/ShoeVista) (2023), a multi-vendor shoe store with vendor dashboards.
+
+- Code or live link: [[repository or live link]]
+
+![The checkout page with address, delivery options and payment](../../assets/projects/megabazar/checkout.png)
+
+## Stack
+
+- Next.js for every page, from the home page to the checkout
+- Server actions for most write paths
+- Cart state in the URL until checkout
+- A test payment screen at checkout, with cash on delivery, bKash and card as options

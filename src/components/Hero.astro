@@ -1,0 +1,83 @@
+---
+import Block from './Block.astro';
+import type { Layout, Profile } from '../content/schemas';
+
+interface Props {
+  profile: Profile;
+  layouts: Array<{ id: string; data: Layout }>;
+}
+const { profile, layouts } = Astro.props;
+const firstName = profile.name.split(' ')[0] ?? profile.name;
+---
+
+<Block id="hero">
+  <div class="hero">
+    <p class="eyebrow label">{profile.eyebrow}</p>
+    <h1 class="title">
+      {layouts.map((layout) => <span data-copy={layout.id}>{layout.data.copy?.headline ?? profile.headline}</span>)}
+    </h1>
+    <p class="lede">{profile.lede}</p>
+    <p class="actions">
+      <a class="button" href={`mailto:${profile.email}`}>Email {firstName}</a>
+      <a class="cv" href={profile.cv.href}>{profile.cv.label}</a>
+    </p>
+  </div>
+</Block>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: var(--grid-hero-columns);
+    grid-template-areas: var(--grid-hero-areas);
+    align-items: end;
+    gap: var(--space-5) var(--space-7);
+  }
+
+  .eyebrow {
+    grid-area: eyebrow;
+    color: var(--color-ink-muted);
+  }
+
+  .title {
+    grid-area: title;
+    font-size: var(--type-hero);
+    line-height: var(--type-leading-tight);
+    max-width: var(--size-measure);
+  }
+
+  .lede {
+    grid-area: lede;
+    max-width: var(--size-lede);
+    color: var(--color-ink-muted);
+    font-size: var(--type-step-1);
+    line-height: var(--type-leading-snug);
+  }
+
+  .actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-control);
+    padding: 0 var(--space-5);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-radius: var(--radius-control);
+    font-weight: var(--type-weight-label);
+    text-decoration: none;
+  }
+
+  .button:hover {
+    background: var(--color-ink);
+  }
+
+  .cv {
+    font-weight: var(--type-weight-label);
+  }
+</style>

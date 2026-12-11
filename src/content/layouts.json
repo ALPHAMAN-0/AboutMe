@@ -1,0 +1,23 @@
+[
+  {
+    "id": "index",
+    "label": "Index",
+    "order": 0,
+    "tokens": ["color-paper", "color-accent"],
+    "copy": { "headline": "Full-stack and AI engineer in Dhaka" }
+  },
+  {
+    "id": "board",
+    "label": "Board",
+    "order": 1,
+    "tokens": ["color-paper", "color-surface", "shadow-block"],
+    "copy": { "headline": "Apps, AI features, agent harnesses" }
+  },
+  {
+    "id": "sheet",
+    "label": "Sheet",
+    "order": 2,
+    "tokens": ["color-paper", "color-accent", "color-rule"],
+    "copy": { "headline": "My POS runs a pharmacy counter" }
+  }
+]

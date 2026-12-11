@@ -1,0 +1,32 @@
+---
+// One movable block of the home grid (ADR-0010): an outer element the director flips and an inner
+// wrapper it counter-scales. Its grid area is its id.
+interface Props {
+  id: string;
+  as?: 'section' | 'header' | 'footer' | 'aside';
+  label?: string;
+}
+const { id, as: Tag = 'section', label } = Astro.props;
+---
+
+<Tag id={id} class="block" data-block={id} style={`--area: ${id}`} aria-label={label}>
+  <div class="inner"><slot /></div>
+</Tag>
+
+<style>
+  .block {
+    grid-area: var(--area);
+    min-width: 0;
+    padding: var(--space-block);
+    background: var(--color-surface);
+    border-style: solid;
+    border-color: var(--color-block-border);
+    border-width: var(--size-block-border);
+    border-radius: var(--radius-block);
+    box-shadow: var(--shadow-block);
+  }
+
+  .inner {
+    transform-origin: 0 0;
+  }
+</style>
