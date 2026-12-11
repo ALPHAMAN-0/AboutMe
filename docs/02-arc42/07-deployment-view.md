@@ -7,7 +7,7 @@ on `main` is still served by GitHub Pages until the owner merges (PLAN §8).
 
 | Piece | Role | Status |
 |-------|------|--------|
-| Vercel | Builds each pushed branch and serves a preview URL for it. Production is the `main` branch | Decided (ADR-0011, proposed). The Vercel project is not in the repository (not checked here) |
+| Vercel | Project `aboutme` (owner's personal scope), linked to the GitHub repository on 2026-12-11. Builds each pushed branch and serves a preview URL for it. Production branch: `main` | In use for previews (ADR-0011, proposed). Production builds of `main` are skipped until the merge (see below) |
 | GitHub repository | Stores the source. Pushes trigger Vercel builds | In use |
 | GitHub Pages | Serves the old site from the repository root of `main` | In use until the cut-over |
 | GitHub Actions | A check workflow that runs the slice gate on each push | Approved (PLAN Q3), not built. No `.github/` folder exists yet |
@@ -20,8 +20,8 @@ The diagram is in [C4 deployment](../03-c4-model/05-deployment.md).
 |-------------|-------------------|--------|
 | Local development | `npm run dev` (Astro dev server) | Scripted. Not run in the 2026-12-11 docs pass |
 | Local build check | `npm run build` (checked on 2026-12-11 with Node 22.24.0). Then `node scripts/serve-dist.mjs` (default port 4321), not run in that pass | Build works. Use Node 22.24.0 (from `.nvmrc`) |
-| Preview | The Vercel URL of the branch | Not checked from here. Planned to build on every push (PLAN §2.5) |
-| Production | `https://aboutme-alphaman-0.vercel.app` (the default `site`). A custom domain is open (PLAN Q6) | Not yet the live site. The old site on GitHub Pages is still live |
+| Preview | `https://aboutme-git-<branch>-babayagas-projects-ac082aab.vercel.app` for each pushed branch | In use since 2026-12-11 |
+| Production | `https://aboutme-mauve-beta.vercel.app` (the default `site`). A custom domain is open (PLAN Q6) | Not yet the live site. The old site on GitHub Pages is still live |
 
 ## Build and run
 
@@ -34,10 +34,16 @@ npm run e2e             # Playwright; builds, then serves dist/ and runs the tes
 npm run dev             # dev server
 ```
 
-The Vercel build command is `npm run build` with output `dist` and no adapter (PLAN §2.5). That
-setting is not in the repository. The build needs Node `>=22.23.4`. The plan asks Vercel to use a
-matching Node version, and to use 24.x if the 22.x image is older (PLAN §2.5). The first preview log
-must confirm the Node version (SR-R-11).
+`vercel.json` pins the build: framework `astro`, build command `npm run build`, output `dist`,
+`trailingSlash: true`, no adapter. It is needed because Vercel detected the project from `main`'s old
+static site and chose the "Other" preset with output `public`. The project runs Node 26.x, which meets
+Astro's `>=22.23.4` (SR-R-11).
+
+Until the merge, the project's Ignored Build Step is `[ "$VERCEL_GIT_COMMIT_REF" = "main" ]`, so
+pushes to `main` (the old site) build nothing. It lives in the project settings, not in `vercel.json`,
+and is removed at the cut-over (PLAN §8). The project's first deployment (from `feat/swarm-rebuild`)
+was made production by Vercel, so `https://aboutme-mauve-beta.vercel.app` shows this branch until the
+merge; the live site is still GitHub Pages.
 
 ## Publish
 
@@ -50,7 +56,7 @@ must confirm the Node version (SR-R-11).
 
 | Environment variable | Purpose | Required |
 |----------------------|---------|----------|
-| `SITE_URL` | Sets `site` in `astro.config.mjs` (canonical and Open Graph URLs). Default `https://aboutme-alphaman-0.vercel.app` | No |
+| `SITE_URL` | Sets `site` in `astro.config.mjs` (canonical and Open Graph URLs). Default `https://aboutme-mauve-beta.vercel.app` | No |
 | `PORT` | Port for `scripts/serve-dist.mjs`. Default 4321 | No |
 
 No secret is used. The repository holds none, and the site reads none.

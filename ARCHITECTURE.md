@@ -58,7 +58,7 @@ flowchart TD
 - **Dev and build:** `npm run dev`; `npm run build`, then `node scripts/serve-dist.mjs` (`PORT`, default 4321).
 - **Tests:** `npm test` (unit), `npm run e2e` (Playwright, builds first).
 - **Production:** Vercel. No production address is chosen yet (PLAN Q6). The `site` setting in
-  `astro.config.mjs` is `https://aboutme-alphaman-0.vercel.app`, or `SITE_URL` when set.
+  `astro.config.mjs` is `https://aboutme-mauve-beta.vercel.app`, or `SITE_URL` when set.
 
 ## 6. Conventions
 - Content changes go in `src/content/**` only. Components read content. They hold only UI labels, such as section headings (inferred from `Stack.astro` and `Repos.astro`).

@@ -51,7 +51,7 @@ flowchart TB
   (`npm run e2e`) does the same build and serve for Playwright.
 - **Preview:** every pushed branch gets a Vercel URL. The first preview log confirms the Node version
   (SR-R-11). Preview access (public or login only) is open (PLAN Q7).
-- **Production:** the address is `https://aboutme-alphaman-0.vercel.app` until the owner chooses a domain
+- **Production:** the address is `https://aboutme-mauve-beta.vercel.app` until the owner chooses a domain
   (PLAN Q6). Production builds are skipped until the merge (PLAN §2.5). The merge also needs
   redirect stubs or Pages turned off, so the old CV link keeps working (PLAN §8, SR-R-10).
 - **Not in the repository:** the Vercel project settings (build command, output, Node version,

@@ -12,7 +12,7 @@ is planned for slices 4b to 4f. It is not built yet. See [docs/PLAN.md](docs/PLA
 **Status (2026-12-11):** slice 4a (content model and static pages) is built on branch
 `feat/swarm-rebuild`. The live site is still the old static site on `main`, served by GitHub Pages
 at <https://alphaman-0.github.io/AboutMe/>. The production address on Vercel is not chosen yet
-(PLAN Q6). Until then the site uses <https://aboutme-alphaman-0.vercel.app>.
+(PLAN Q6). Until then the site uses <https://aboutme-mauve-beta.vercel.app>.
 
 ---
 
