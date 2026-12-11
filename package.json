@@ -9,13 +9,14 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "astro check && tsc -p src/director/core/tsconfig.json",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "e2e": "playwright test",
     "e2e:update": "playwright test --update-snapshots",
     "size": "node scripts/check-size.mjs",
-    "placeholders": "node scripts/list-placeholders.mjs"
+    "placeholders": "node scripts/list-placeholders.mjs",
+    "fixtures": "npm run build && node scripts/capture-layouts.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "8.2.0",

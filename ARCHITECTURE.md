@@ -5,7 +5,7 @@ tags: [architecture, AboutMe]
 # AboutMe — Architecture
 
 Short overview. Detail: [arc42](docs/02-arc42/README.md) and [C4 model](docs/03-c4-model/README.md).
-Status: slice 4a. Planned parts are marked **(planned, slice N)**.
+Status: slice 4b. Planned parts are marked **(planned, slice N)**.
 
 ## 1. Stack
 - Astro 7.5.0, static output, no adapter. TypeScript strict. MDX for case studies. (ADR-0008, proposed)
@@ -13,7 +13,7 @@ Status: slice 4a. Planned parts are marked **(planned, slice N)**.
 - Styles in `src/styles/`: tokens, one block per layout variant, element styles. (ADR-0012, proposed)
 - Fonts self-hosted through `@fontsource-variable` packages. No third-party request at runtime.
 - No React, no UI framework, no client JavaScript yet.
-- Planned: GSAP Flip and a pure director for the Swarm Rebuild, in a lazy chunk. (ADR-0009, proposed; **planned, slices 4b–4c**)
+- The director core for the Swarm Rebuild is built: pure TypeScript, no DOM, no GSAP yet (`src/director/core/`, slice 4b). GSAP Flip and the DOM layer come in a lazy chunk. (ADR-0009, proposed; **planned, slice 4c**)
 
 ## 2. Directory map
 | Path | Contents |
@@ -26,9 +26,12 @@ Status: slice 4a. Planned parts are marked **(planned, slice N)**.
 | `src/styles/` | `tokens.css`, `layouts.css`, `base.css` |
 | `src/assets/projects/<slug>/` | Case-study screenshots, optimised at build time |
 | `public/` | CV PDF, `certificates/`, `favicon.svg`, `robots.txt` |
-| `tests/unit/`, `tests/e2e/` | Vitest and Playwright tests |
-| `scripts/` | `check-size.mjs`, `list-placeholders.mjs`, `serve-dist.mjs` |
-| `src/config/choreo.ts`, `src/director/`, `src/scripts/enhance.ts` | **Planned, slices 4b–4c** |
+| `tests/unit/`, `tests/e2e/` | Vitest and Playwright tests. `tests/unit/director/` covers the director core |
+| `tests/fixtures/layouts/` | Real layouts of the three variants at two widths, captured from the built site |
+| `scripts/` | `check-size.mjs`, `list-placeholders.mjs`, `serve-dist.mjs`, `capture-layouts.mjs` |
+| `src/config/choreo.ts`, `src/config/roles.ts` | Motion presets and the cast roles (slice 4b) |
+| `src/director/core/` | The pure director core: plan, schedule, motion, RNG (slice 4b) |
+| `src/director/dom/`, `src/director/index.ts`, `src/scripts/enhance.ts` | **Planned, slices 4c–4d** |
 
 ## 3. Diagram
 ```mermaid
@@ -41,8 +44,9 @@ flowchart TD
   Assets["src/assets, public/"] --> Pages
   Pages -->|astro build| Dist["dist/ (static HTML, CSS, images)"]
   Dist -->|served by| Vercel["Vercel (preview per branch)"]
-  Presets["src/config/choreo.ts (planned)"] -.->|read by| Director["src/director (planned)"]
-  Director -.->|lazy chunk, after first paint| Layout
+  Presets["src/config/choreo.ts"] -->|passed in to| Core["src/director/core (built, 4b)"]
+  Core -.->|steps, planned| Dom["src/director/dom (planned, 4c)"]
+  Dom -.->|lazy chunk, after first paint| Layout
 ```
 
 ## 4. Request and build flow
@@ -66,13 +70,13 @@ flowchart TD
 - A new variant is a `layouts.json` entry plus a `layouts.css` block, with no director code.
 - The page has one `h1`, a skip link, and identical focus order in every variant (`tests/e2e/static.spec.ts`).
 - Facts come from the CV and the owner's real repositories. Unknown facts are `[[placeholders]]`.
-- Motion lives only in the rebuild and the intro, and in presets (planned). Reduced motion gets a short fade (planned, slice 4e).
+- Motion lives only in the rebuild and the intro, and in presets (`src/config/choreo.ts`, built in 4b). Reduced motion gets a short fade (planned, slice 4e).
 
 ## 7. Where things go
 - **Edit a fact or a case study:** `src/content/profile.json` or `src/content/projects/<slug>.mdx`.
 - **Add a case study:** add an MDX file with a unique `order` (1–6) and a `block` value, then check `npm run build`.
 - **Change the look:** `src/styles/tokens.css`. Change a layout: `src/styles/layouts.css`.
-- **Change the motion feel (planned):** `src/config/choreo.ts`.
+- **Change the motion feel:** `src/config/choreo.ts` (the `activePreset` line).
 
 ## 8. Superseded
 The old static site (plain HTML, a shared kit in `assets/`, a Python generator, GitHub Pages from

@@ -1,9 +1,9 @@
 // Zod schemas for the data collections. Kept apart from src/content.config.ts so unit tests can
 // validate the JSON files without running Astro.
 import { z } from 'astro/zod';
+import { ROLES } from '../config/roles';
 
-export const ROLES = ['planner', 'architect', 'designer', 'writer', 'reviewer'] as const;
-export type Role = (typeof ROLES)[number];
+export { ROLES, type Role } from '../config/roles';
 
 /** Longest headline the Writer types inside the rebuild budget (DESIGN.md §1.2). */
 export const HEADLINE_MAX = 40;

@@ -59,24 +59,35 @@ positions". MotionPathPlugin is not used (reasons below).
 ```
 src/director/
   core/              pure: no DOM, no gsap import
-    types.ts         LayoutSnapshot, Task, CastMember, Schedule, Path
-    plan.ts          plan(before, after) -> Task[]
-    schedule.ts      schedule(tasks, cast, seed, preset) -> Schedule
-    motion.ts        Fitts duration, Bézier path, overshoot, jitter, pointAt(path, t)
-    random.ts        seeded random numbers
+    types.ts         LayoutState, Task, Step, CastMember, Schedule, Path
+    plan.ts          plan(before, after, options) -> Task[]
+    schedule.ts      schedule(tasks, cast, seed, { origin, viewport, preset }) -> Schedule
+    motion.ts        fittsMs, travelPath, glidePath, pointOnPath(path, t), typingOffsets
+    rng.ts           seeded random numbers (mulberry32)
   dom/               thin layer: reads the DOM, writes transforms
-    measure.ts       DOM -> LayoutSnapshot (block rects in overlay coordinates, paint state, active copy)
+    measure.ts       DOM -> LayoutState (block rects in viewport coordinates, paint state, active copy)
     actors/          cursor, selection ring, caret, swatch popover, grid guides
     timeline.ts      Schedule -> GSAP master timeline
   index.ts           createDirector(): the public API
 ```
 
-* `plan` diffs two snapshots into tasks of the five types `move`, `type`, `restyle`, `guide` and
-  `review`. A new task type needs director changes, an ADR and unit tests.
-* `schedule` assigns tasks by role, then by distance and load. It orders their dependencies and fits
-  the total into the preset's budget. The preset supplies the budget, speeds, overshoot, typing
-  cadence and stagger, so it is the fourth argument. When the cast is smaller (3 cursors on
-  mobile), a task whose role is absent goes to the nearest free cursor.
+* `plan` diffs two layout states into tasks of the five types `move`, `type`, `restyle`, `guide`
+  and `review`. Blocks off screen before and after get no task. A new task type needs director
+  changes, an ADR and unit tests.
+* `schedule` hands tasks out in critical-path order (the guide, the move typing waits for, the
+  typing, the other moves, the restyle sweep, the review). Each goes to the cursor that would finish
+  it first, with a penalty per step down the task's role list in the preset, so the preferred role
+  wins unless it is busy. Only when none of a task's roles is in the cast (3 cursors on mobile) does
+  it go to whichever cursor would finish it first. Typing waits for its block's move and the review
+  for everything else. The guide is handed out first but overlaps the first moves: the grid flashes
+  while the other cursors fan out.
+* Budget: cursors are assigned once at the preset's pace. If that runs over the budget, every
+  duration is compressed by the largest factor that fits, down to the preset's minimums, with the
+  same assignment, so a binary search finds the factor exactly. Typing gaps stay inside the brief's
+  25 to 70 ms. If even the most compression cannot fit, the schedule says so (`overBudget`) and the
+  DOM layer still plays it.
+* The preset supplies the budget, speeds, overshoot, typing cadence, stagger, minimums and roles,
+  inside the fourth argument.
 * `timeline.ts` adds each tween at the start time the schedule computed. It makes no timing choice
   of its own, so the schedule's tests cover the real timing.
 
@@ -126,7 +137,7 @@ interface Director {
   same without starting a new rebuild. Nothing is queued. `getState`'s default `kill: true` also
   completes running flips. With `instant: true`, every `intro()` and `rebuild()` fast-forwards at
   once, so `?skip=1` shows the director's own end state.
-* Determinism: all randomness comes from `random.ts`, seeded with `seed` plus a counter per rebuild.
+* Determinism: all randomness comes from `rng.ts`, seeded with `seed` plus a counter per rebuild.
   `Math.random` is not used in `src/director/`. Jitter is baked into a path when the path is
   computed. It is never sampled per frame, so scrubbing backwards replays the same path.
 * Cleanup: every animation is created inside a `gsap.context`. `dispose()` reverts it and removes
@@ -197,8 +208,8 @@ either, so there is one switch path.
   * `plan`: an unchanged block gives no task, a moved block one `move`, a copy change one `type`
     and a paint change one `restyle`. There is always one `guide` first and one `review` last.
   * `schedule`: the same seed gives an identical schedule, roles are respected, and dependencies
-    are ordered. Over 1,000 seeds and every preset, the total stays within the preset's budget and
-    the swarm beat within 300 ms.
+    are ordered. Over 500 random layouts with seeded casts, and every real layout pair, the total
+    stays within the preset's budget and the swarm beat within 300 ms (slice 4b).
   * `motion`: duration rises with D and falls with W, paths start and end exactly on their points,
     overshoot and jitter stay within the preset's bounds, and the same seed gives the same path.
 * Boundary check (grep in CI): no file in `src/director/core/` imports `gsap` or mentions

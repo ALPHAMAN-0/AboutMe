@@ -7,9 +7,10 @@ contact action. Each case study has its own page. The owner's content lives in J
 under `src/content/`.
 
 The Swarm Rebuild, a cast of labelled cursors that rebuilds the home page into one of three layouts,
-is planned for slices 4b to 4f. It is not built yet. See [docs/PLAN.md](docs/PLAN.md).
+is planned for slices 4c to 4f. Its planning and timing core is built (slice 4b). Nothing reaches the
+browser yet. See [docs/PLAN.md](docs/PLAN.md).
 
-**Status (2026-12-11):** slice 4a (content model and static pages) is built on branch
+**Status (2026-12-11):** slices 4a (content model and static pages) and 4b (director core) are built on branch
 `feat/swarm-rebuild`. The live site is still the old static site on `main`, served by GitHub Pages
 at <https://alphaman-0.github.io/AboutMe/>. The production address on Vercel is not chosen yet
 (PLAN Q6). Until then the site uses <https://aboutme-mauve-beta.vercel.app>.
@@ -30,7 +31,7 @@ at <https://alphaman-0.github.io/AboutMe/>. The production address on Vercel is 
 | ESLint | 10.16.0 | Lint, with `eslint-plugin-astro` |
 | Vercel | not in the repository | Hosting and a preview per branch (ADR-0011, proposed) |
 
-Planned, not installed yet: GSAP 3.15.1 with Flip and GSDevTools, for the Swarm Rebuild (slice 4b).
+Planned, not installed yet: GSAP 3.15.1 with Flip and GSDevTools, for the Swarm Rebuild (used from slice 4c).
 Versions and their sources are in [docs/API-NOTES.md](docs/API-NOTES.md).
 
 The site has no React and no UI framework (ADR-0008, proposed).
@@ -46,12 +47,13 @@ nvm use                 # reads .nvmrc
 npm ci                  # install from the lockfile
 npm run dev             # dev server
 npm run build           # static site in dist/
-npm run check           # astro check (types and Astro files)
+npm run check           # astro check, then tsc on the director core
 npm run lint            # ESLint
-npm test                # Vitest unit tests
+npm test                # Vitest unit tests with coverage (fails under 90% on the director core)
 npm run e2e             # Playwright, Chromium and WebKit (builds first)
 npm run size            # initial JS per page, gzip, budget 50 KB (run after build)
 npm run placeholders    # lists every [[placeholder]] in the content
+npm run fixtures        # rebuilds tests/fixtures/layouts from the built site
 ```
 
 ---
@@ -70,14 +72,18 @@ AboutMe/
 │   ├── pages/              # index.astro (home), work/[slug].astro, 404.astro
 │   ├── layouts/Base.astro  # <html> shell, metadata, skip link
 │   ├── components/         # Masthead, Hero, Proof, CaseBlock, Block, Stack, Repos, About, Contact
+│   ├── config/             # choreo.ts (motion presets), roles.ts (the cast roles)
+│   ├── director/core/      # pure director core: plan, schedule, motion, RNG (no DOM)
 │   ├── styles/             # tokens.css, layouts.css (one block per variant), base.css
 │   └── assets/projects/    # screenshots used by case studies, processed at build time
 ├── public/                 # CV PDF, certificates, favicon, robots.txt (copied as is)
 ├── tests/
-│   ├── unit/               # content.test.ts, styles.test.ts (Vitest)
+│   ├── unit/               # content and styles tests, and director/ (Vitest)
+│   ├── fixtures/layouts/   # real layouts captured from the built site (6 JSON files)
 │   └── e2e/static.spec.ts  # Playwright: variants, focus order, no-JS run, metadata
 ├── scripts/
 │   ├── check-size.mjs      # initial JS budget
+│   ├── capture-layouts.mjs # writes tests/fixtures/layouts (npm run fixtures)
 │   ├── list-placeholders.mjs
 │   └── serve-dist.mjs      # foreground static server for the e2e run
 ├── docs/                   # plan, design, spike, API notes, arc42, C4, ADRs, RTM

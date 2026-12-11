@@ -99,9 +99,60 @@ and no canonical link. `static.spec.ts` checks the description, canonical link, 
 
 ## Determinism
 
-- **Planned (slice 4c):** `?seed=<n>` fixes all randomness in the rebuild (SR-FR-19). The director
-  core is pure, so the same inputs and seed give the same schedule (SR-FR-06, slice 4b).
-- `?skip=1` jumps the rebuild to its end state (planned, slice 4c).
+- **Built (slice 4b):** the director core takes a seed, and nothing else in it is random. `createRng(seed)`
+  is mulberry32 (`src/director/core/rng.ts`). It draws the bends, the wobble, the overshoot and the
+  typing cadence. The same tasks, cast, seed and options give the same schedule. A different seed
+  changes the paths (`tests/unit/director/schedule.test.ts`). The core does not call `Math.random`,
+  `Date` or `performance`.
+- **Planned (slice 4c):** `?seed=<n>` passes the seed to the core (SR-FR-19). How the DOM layer picks a
+  seed when the URL has none is not decided yet.
+- **Planned (slice 4c):** `?skip=1` jumps the rebuild to its end state.
+
+## Time budget and compression
+
+- **Budget.** `budgetMs` (3000 ms at `default`) covers the rebuild, from the click until the last cursor
+  has parked. The park drift (`parkMs`, 200 ms) counts in the total.
+- **Full pace first.** The scheduler builds the rebuild at scale 1. If that fits, nothing is compressed.
+- **What compression changes.** Each task duration becomes `max(minMs, ms × scale)`. Travel times follow
+  the Fitts duration, but never drop below `travelMinMs` (40 ms). The Writer's cadence moves toward
+  `typing.minMs` (25 ms). The swarm beat and the park drift are never compressed.
+- **Search.** If the full pace is over budget, the scheduler tries the smallest allowed scale, `minScale`
+  (0.2). If that is also over, it keeps `minScale` and reports `overBudget: true`. Nothing throws.
+  Otherwise a binary search over 14 steps finds the largest scale that fits.
+- **Same cursors.** Cursors are chosen once, at full pace. The search reuses that choice and changes only
+  the durations. The total grows with the scale, which is what makes the binary search work.
+- **Result.** `Schedule.scale` is the scale used (1 means full pace). `Schedule.overBudget` says whether
+  the total is still over budget.
+- **Check.** The property test runs 500 random layouts and checks the budget on each. Its current status
+  is in the [RTM](../05-rtm/README.md) (SR-FR-06).
+
+## Critical path order
+
+- `criticalOrder` sorts the tasks before they are handed out: the guide, then the moves that a typing task
+  waits for, then typing, then the other moves, then the restyle sweep, then the review. Typing is the
+  longest chain, so it gets the first free cursor.
+- Dependencies hold. Typing starts after its block's move ends. The review starts after every task handed
+  out before it. A cursor does one timed step at a time.
+- Each task goes to the cursor that would finish it first. A penalty of 180 ms (`rolePenaltyMs`) for each
+  step down the task's role list makes the preferred role win unless it is busy. If no preferred role is
+  in the cast, any cursor may take the task.
+- The guide goes first, but its flash does not hold up the other cursors.
+
+## Pure director core, no DOM
+
+The director core (`src/director/core/`) imports no DOM, GSAP or browser API. Three checks keep it that way:
+
+1. `src/director/core/tsconfig.json` leaves out the DOM library (`lib` is ES2023, `types` is empty).
+   `npm run check` compiles it.
+2. ESLint (`eslint.config.js`) forbids these globals in the core: `window`, `document`, `navigator`,
+   `location`, `performance`, `localStorage`, `sessionStorage`, `requestAnimationFrame`,
+   `getComputedStyle` and `matchMedia`.
+3. The unit tests run the core in Node, with no browser. `vitest.config.ts` sets a 90% coverage gate on
+   the core.
+
+The core holds no tunables. ESLint `no-magic-numbers` applies to it (allowed: 0, 1, -1 and 2). Every
+tunable is in the preset in `src/config/choreo.ts`. The code keeps only algorithm constants, such as the
+14 search steps. Coordinates are CSS pixels relative to the viewport. Times are milliseconds from the click.
 
 ## Error handling
 
@@ -111,6 +162,9 @@ and no canonical link. `static.spec.ts` checks the description, canonical link, 
 - Run time: no JavaScript runs, so no run-time error handling exists today. **Planned (slice 4c):**
   a click before the director loads still switches the variant at once, without cursors (PLAN §6, 4c
   criterion 4).
+- **Director core (slice 4b):** `plan` throws when the two layouts do not hold the same blocks in the same
+  order, or when a rect has a value that is not finite. `schedule` throws on an empty cast and on a cursor speed that is not above 0. A budget that even
+  the minimum scale cannot fit does not throw. The schedule reports `overBudget: true`.
 
 ## Logging and monitoring
 
@@ -121,10 +175,10 @@ deployment logs. No logging code is in the repository.
 
 | Layer | Tool | What it covers | Command |
 |-------|------|----------------|---------|
-| Unit | Vitest 5.1.2 | Schemas with good and bad records, cursor and layout consistency, styles rules | `npm test` (26 tests in 2 files at slice 4a) |
+| Unit | Vitest 5.1.2 | Schemas with good and bad records, cursor and layout consistency, styles rules, and the director core (plan, schedule, motion, RNG) | `npm test` (70 tests in 5 files at slice 4b, 44 of them on the director core; 26 at slice 4a) |
 | End to end | Playwright 1.66.0 | The 3 variants at 375, 768 and 1440 px (no overflow, no overlap, reading order), focus order, the no-JS home page, scripts and metadata on the home and case pages, and the 404 page's `noindex` | `npm run e2e` (26 tests: 13 each on Chromium and WebKit) |
 | Initial JS | `scripts/check-size.mjs` | Gzip size of the scripts each page loads (0.0 KB at slice 4a, since no script ships) | `npm run size` |
-| Types | `@astrojs/check` | Astro and TypeScript (0 errors at slice 4a) | `npm run check` |
+| Types | `@astrojs/check`, and `tsc` on the director core | Astro and TypeScript (0 errors at slice 4a). The core's tsconfig has no DOM library (slice 4b) | `npm run check` |
 
 Planned for later slices: the rebuild, interruption, triggers, persistence, intro and reduced-motion
 specs; the perf spec for INP, CLS and long tasks; Lighthouse CI (PLAN §7).
