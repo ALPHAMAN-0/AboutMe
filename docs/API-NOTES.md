@@ -2,8 +2,8 @@
 
 Verified on 2026-12-11 from current documentation through Context7 (`/websites/gsap`,
 `/withastro/docs`) and from the npm registry. Code that uses these APIs follows these notes, not
-memory. Items marked **verify in spike** were not answered by the docs and are settled by the
-spike (PLAN.md step 3) before any slice depends on them.
+memory. Items the docs did not answer were settled by the spike ([SPIKE.md](SPIKE.md),
+2026-12-11) and are marked **Verified**.
 
 ## Versions (npm registry, 2026-12-11)
 
@@ -18,7 +18,7 @@ spike (PLAN.md step 3) before any slice depends on them.
 | `vitest` | 5.1.2 | Node `^22.12.0 \|\| ^24 \|\| >=26`. |
 | `@playwright/test` | 1.66.0 | Node `>=20`. |
 
-The local Node is 22.23.2, below Astro's minimum. Upgrade Node before scaffolding.
+Local Node: 22.24.0 installed with nvm on 2026-12-11 (the old default, 22.23.2, is below Astro's minimum). The project pins it in `.nvmrc`.
 
 ## Astro
 
@@ -79,7 +79,8 @@ const { Content } = await render(entry);
 - `define:vars` on a script implies `is:inline`. Prefer passing build-time data through `data-*`
   attributes (documented pattern) or a `<script type="application/json">` block.
 - Whether a dynamic `import()` inside a processed script becomes its own chunk is not in the docs.
-  **Verify in spike** with the build output (Vite normally splits it).
+  **Verified 2026-12-11 ([SPIKE.md](SPIKE.md) S8):** it becomes its own lazy chunk (the director
+  with GSAP and Flip: 37.5 KB gzip; the processed script itself: 1.2 KB gzip).
 
 **Vitest.**
 
@@ -106,7 +107,10 @@ const { GSDevTools } = await import('gsap/GSDevTools');
 ```
 
 The `gsap/GSDevTools` path is documented. The `gsap/Flip` and `gsap/MotionPathPlugin` paths follow
-the same pattern. **Verify in spike** against the installed package's `exports`.
+the same pattern. **Verified 2026-12-11 (S9):** the `exports` map (`./*` → `./*.js`) resolves
+`gsap/Flip` and `gsap/GSDevTools` in `astro build` and in Vitest. The GSDevTools type file is
+`types/gs-dev-tools.d.ts`, not the `types/GSDevTools.d.ts` the map points to; check `astro check`
+in slice 4f.
 
 **`Flip.getState(targets, vars)`** records size, position, rotation, skew and opacity, plus any
 camelCased `props`. Options: `props`, `simple` (skip rotation/scale/skew maths), `kill` (default
@@ -135,12 +139,17 @@ text never distorts.
 - `Flip.isFlipping(target)` returns whether a flip is running.
 - `getState` with the default `kill: true` already completes running flips.
 
-**Verify in spike** (added from ADR-0009): whether a paused `Flip.from` applies its starting state
-when it is created, and how to read a block's current scale each frame for the counter-scale.
+**Verified 2026-12-11 ([SPIKE.md](SPIKE.md) S1–S3):**
 
-**Verify in spike:** that `tl.add(Flip.from(...), position)` leaves blocks in their old place
-until their sub-timeline starts, and what `progress(1)`, `kill()` and `revert()` leave in inline
-styles.
+- `Flip.from` applies the old state when it is created. Added to a master timeline at a later
+  position (`master.add(Flip.from(state, { targets: block, scale: true }), t)`), each block stays
+  within 0.71 px of its old place until its drag starts, and lands exactly (0 px).
+- Read the current scale with `gsap.getProperty(block, 'scaleX')` / `'scaleY'` in the flip's
+  `onUpdate`, and set the inner wrapper to `1 / scale` (composed scale stays 1 ± 0.0002). Apply it
+  once right after creating the flip too, because the block is already scaled before it starts.
+- `progress(1)`, `kill()` and `revert()` on the master all leave the correct end state. Inline styles
+  left on blocks: only `translate: none; rotate: none; scale: none;`. The director uses
+  `progress(1)`, which also fires `onComplete` and the callbacks.
 
 **Contexts.** `gsap.context(fn)` collects every animation created inside, and `ctx.revert()` undoes
 them all. `gsap.matchMedia()` with `mm.add(query, fn)` runs `fn` while the query matches, and the
