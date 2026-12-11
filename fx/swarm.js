@@ -1,43 +1,46 @@
 /*
-  fx/swarm.js: the swarm on the home page (ADR-0008). Five labelled cursors (Planner, Architect,
-  Designer, Writer, Reviewer) assemble the page in front of the visitor:
+  fx/swarm.js: the swarm on every page that loads it: the home page and the five case pages
+  (ADR-0008, ADR-0009, ADR-0010). Five labelled cursors (Planner, Architect, Designer, Writer,
+  Reviewer) assemble the page in front of the visitor:
 
-  - the intro: on the first load in a tab, the first screen's pieces paint slightly scattered and
+  - the intro: on every load (a reload too), the first screen's pieces paint slightly scattered and
     the cursors gather, flash the column grid, drag each piece home, ink the headline, ink the main
     button and tick each piece (about five seconds);
   - on scroll: each section's pieces scatter just before it comes into view (while still off screen)
     and the cursors assemble it as it enters, the Writer inking its heading (once per page load).
 
-  The head line in index.html decides whether the intro plays (once per tab session) and sets
-  html.swarm-intro before the first paint, so fx/swarm.css paints the first screen scattered; it
-  never plays under reduced motion, data-motion="off" or ?skip=1, and neither do the sections.
+  The page's head line (index.html, and scripts/build_case_pages.py for the case pages) decides
+  whether the intro plays and sets html.swarm-intro before the first paint, so fx/swarm.css paints
+  the first screen scattered; it never plays under reduced motion, data-motion="off" or ?skip=1,
+  and neither do the sections.
   Pieces only ever move by transform: no layout shift, no hidden text. The cursors' layer lives in
   page coordinates, so they scroll with the content. A "Replay intro" button plays the intro again.
   GSAP (fx/vendor/gsap.min.js) is fetched only when something plays.
 */
 const html = document.documentElement;
-const SEEN = 'swarm-intro';
 const reducedQ = matchMedia('(prefers-reduced-motion: reduce)');
 const phoneQ = matchMedia('(max-width: 47.99rem)');
 const motionOK = () => !reducedQ.matches && html.dataset.motion !== 'off' && !/[?&]skip=1(&|$)/.test(location.search);
 
-/* the first screen's pieces, in reading order (fx/swarm.css gives each its scattered start) */
+/* the first screen's pieces, in reading order (fx/swarm.css gives each its scattered start; a piece
+   a page does not have is skipped, and one whose scatter is zero is left still) */
 const HERO_PIECES = [
   ['.hero__kicker', 'kicker'],
   ['.hero h1', 'headline'],
   ['.hero__lead', 'lead'],
   ['.hero .btn-row', 'buttons'],
+  ['.hero__facts', 'facts'],
   ['.hero__media', 'photo'],
-  ['.nav__logo', 'logo'],
-  ['.nav__links', 'menu'],
-  ['.nav__actions', 'actions'],
+  ['.nav .nav__logo', 'logo'],
+  ['.nav .nav__links', 'menu'],
+  ['.nav .nav__actions', 'actions'],
 ];
 /* the sections the cursors assemble on scroll, and the pieces of each: its heading block, lists,
-   cards, screenshot frames and the closing link. The statement and the developing portrait are left
-   to the kit's own scroll moments. */
-const SECTIONS = 'main > section.section:not(.statement)';
-const SECTION_PIECES = '.section-head, .rows, .card, .frame, .stack-5 > p';
-const NAMES = { 'section-head': 'heading', rows: 'list', card: 'card', frame: 'screen' };
+   cards, screenshot frames, questions, tool columns and the closing link. Sections that run one of
+   the kit's own scroll moments (the statement, pinned chapters, the developing picture) are left to it. */
+const SECTIONS = 'main > section.section:not(.statement):not([data-moment])';
+const SECTION_PIECES = '.section-head, .rows, .card, .frame:not(.mo-pc__visuals), .stack-5 > p, .faq, .stack-4 > :is(h3, p)';
+const NAMES = { 'section-head': 'heading', rows: 'list', card: 'card', frame: 'screen', faq: 'questions' };
 
 const CAST = [
   { id: 'planner', name: 'Planner', ink: '#0a6e9e' },
@@ -447,7 +450,10 @@ const readScatter = (el) => {
 };
 const heroJob = () => ({
   name: 'intro',
-  pieces: HERO_PIECES.map(([sel, tag]) => ({ el: document.querySelector(sel), tag })).filter((p) => p.el).map((p) => ({ ...p, sc: readScatter(p.el) })),
+  pieces: HERO_PIECES.map(([sel, tag]) => ({ el: document.querySelector(sel), tag }))
+    .filter((p) => p.el)
+    .map((p) => ({ ...p, sc: readScatter(p.el) }))
+    .filter((p) => p.sc.x || p.sc.y || p.sc.r),
   heading: document.querySelector('.hero h1'),
   inkName: 'headline',
   button: document.querySelector('.hero .btn-row .btn, .hero .btn-row a'),
@@ -465,7 +471,6 @@ async function intro() {
   if (introPlaying) return;
   introPlaying = true;
   if (replayButton) replayButton.disabled = true;
-  try { sessionStorage.setItem(SEEN, '1'); } catch { /* storage blocked: the intro may play again next load */ }
   const job = heroJob();
   await loadGsap().catch(() => { /* play() sends the pieces home */ });
   // the headline's letters are measured for the Writer: wait for the web fonts, but not for long
@@ -491,7 +496,8 @@ function sectionJob(section, rng) {
       const kind = Object.keys(NAMES).find((k) => el.classList.contains(k));
       const sign = rng() < 0.5 ? -1 : 1;
       const [y0, y1] = T.scatter.y;
-      return { el, tag: kind ? NAMES[kind] : 'link', sc: { x: sign * (0.4 + 0.6 * rng()) * T.scatter.x, y: y0 + (y1 - y0) * rng(), r: (rng() * 2 - 1) * T.scatter.r } };
+      const tag = kind ? NAMES[kind] : el.matches('h3') ? 'title' : el.querySelector('a') ? 'link' : 'text';
+      return { el, tag, sc: { x: sign * (0.4 + 0.6 * rng()) * T.scatter.x, y: y0 + (y1 - y0) * rng(), r: (rng() * 2 - 1) * T.scatter.r } };
     });
   return {
     name: section.id || 'section',
@@ -509,35 +515,47 @@ function sectionJob(section, rng) {
 
 function watchSections() {
   const rng = rngFrom(baseSeed ^ 0x5eed);
-  const jobs = new Map();
-  // a section already on screen when the page opens is left as it is
-  const fresh = [...document.querySelectorAll(SECTIONS)].filter((s) => s.getBoundingClientRect().top >= innerHeight);
+  const jobs = new WeakMap(); // the element whose arrival starts an assembly -> that assembly
+  // a section wholly on screen when the page opens is left as it is
+  const fresh = [...document.querySelectorAll(SECTIONS)]
+    .filter((s) => !s.querySelector('[data-moment]')) // a section holding a kit moment is left to it
+    .filter((s) => s.getBoundingClientRect().bottom > innerHeight); // some of it is still below the screen
 
-  /* coming close (still below the screen): scatter its pieces, and show fx's reveals there as done */
-  const near = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting || jobs.has(e.target)) continue;
-      if (e.target.getBoundingClientRect().top < innerHeight) continue; // already showing: leave it
-      const job = sectionJob(e.target, rng);
-      jobs.set(e.target, job);
-      e.target.querySelectorAll('.fx-split, .fx-rise, .fx-curtain').forEach((el) => el.classList.add('is-in', 'fx-done'));
-      job.pieces.forEach(scatterInline);
-      near.unobserve(e.target);
-      loadGsap().catch(() => job.pieces.forEach((p) => clearInline(p.el)));
-    }
-  }, { rootMargin: '0px 0px 60% 0px' });
-
-  /* in view: assemble it */
+  /* in view: the topmost scattered piece has come a quarter of the way up the screen, so assemble */
   const enter = new IntersectionObserver((entries) => {
     for (const e of entries) {
       const job = jobs.get(e.target);
       if (!e.isIntersecting || !job) continue;
+      jobs.delete(e.target);
       enter.unobserve(e.target);
       play(job).then(() => document.dispatchEvent(new CustomEvent('swarm:done', { detail: { name: job.name } })));
     }
   }, { rootMargin: '0px 0px -25% 0px' });
 
-  for (const s of fresh) { near.observe(s); enter.observe(s); }
+  /* coming close: scatter the pieces still wholly below the screen (never one the visitor can see)
+     and show fx's reveals in them as done. A section straddling the fold at load (a phone's address
+     bar moves the fold) gets only its hidden pieces assembled, when they arrive. */
+  const near = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      near.unobserve(e.target);
+      const job = sectionJob(e.target, rng);
+      job.pieces = job.pieces.filter((p) => p.el.getBoundingClientRect().top >= innerHeight);
+      if (job.pieces.length === 0) continue;
+      if (!job.pieces.some((p) => p.el.contains(job.heading))) job.heading = null;
+      for (const p of job.pieces) {
+        if (p.el.matches('.fx-split, .fx-rise, .fx-curtain')) p.el.classList.add('is-in', 'fx-done');
+        p.el.querySelectorAll('.fx-split, .fx-rise, .fx-curtain').forEach((el) => el.classList.add('is-in', 'fx-done'));
+        scatterInline(p);
+      }
+      const first = job.pieces.reduce((a, b) => (b.el.getBoundingClientRect().top < a.el.getBoundingClientRect().top ? b : a));
+      jobs.set(first.el, job);
+      enter.observe(first.el);
+      loadGsap().catch(() => job.pieces.forEach((p) => clearInline(p.el)));
+    }
+  }, { rootMargin: '0px 0px 60% 0px' });
+
+  for (const s of fresh) near.observe(s);
 }
 
 /* ------------------------------------------------------------ start */
@@ -565,11 +583,12 @@ reducedQ.addEventListener?.('change', (e) => {
 });
 
 if (html.classList.contains('swarm-intro')) {
-  // the page may have opened scrolled (a link to a section, or back from a case study)
-  if (scrollY > innerHeight / 2) {
+  // the page may open scrolled: a link to a section (the browser scrolls to it after this runs)
+  let target = null;
+  try { target = location.hash.length > 1 ? document.querySelector(decodeURIComponent(location.hash)) : null; } catch { /* not a selector */ }
+  if (scrollY > innerHeight / 2 || (target && target.getBoundingClientRect().top > innerHeight / 2)) {
     html.classList.remove('swarm-intro', 'swarm-safe');
     html.classList.add('swarm-playing');
-    try { sessionStorage.setItem(SEEN, '1'); } catch { /* ignore */ }
     document.dispatchEvent(new CustomEvent('swarm:done', { detail: { name: 'intro' } }));
   } else {
     intro();

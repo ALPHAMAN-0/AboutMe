@@ -26,6 +26,11 @@ TOKENS = """:root {
   --ly-scale: 1.06;
 }"""
 
+# the swarm (fx/swarm.js, ADR-0010), decided before the first paint: on every load (a reload too, which then
+# starts at the top) it sets html.swarm-intro (fx/swarm.css paints the first screen scattered); on back/forward,
+# under reduced motion, data-motion="off" or ?skip=1 it runs the kit's own hero entrance instead. A plain string, so its braces need no escaping in head()'s f-string.
+SWARM_HEAD = '<!-- the swarm (fx/swarm.js, ADR-0010) plays on every load, a reload too (which starts at the top); back and forward keep their place and the kit\'s own hero entrance, as do reduced motion, data-motion="off" and ?skip=1 -->\n<script>(function(){var d=document.documentElement,p=false,n=\'\';try{n=(performance.getEntriesByType(\'navigation\')[0]||{}).type||\'\';p=n!==\'back_forward\'&&!matchMedia(\'(prefers-reduced-motion: reduce)\').matches&&!/[?&]skip=1(&|$)/.test(location.search)&&d.dataset.motion!==\'off\'}catch(e){}if(p){d.classList.add(\'swarm-intro\');setTimeout(function(){d.classList.add(\'swarm-safe\')},2500);if(n===\'reload\'){try{history.scrollRestoration=\'manual\';addEventListener(\'pagehide\',function(){history.scrollRestoration=\'auto\'})}catch(e){}}var l=document.createElement(\'link\');l.rel=\'preload\';l.as=\'script\';l.href=\'fx/vendor/gsap.min.js\';document.head.appendChild(l)}else{d.classList.add(\'m-enter\');setTimeout(function(){d.classList.add(\'m-enter-done\')},700)}})()</script>'
+
 # page CSS shared by the case pages: only what sits inside a visual (screenshots on their grounds, a developing photograph)
 SHARED_CSS = """  .shot { display: block; max-width: none; width: 880px; height: auto; border-radius: 12px; border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); background: #fff; box-shadow: 0 1px 2px rgb(11 12 14 / .06), 0 18px 40px -24px rgb(11 12 14 / .35); }
   .shot--dark { border-color: rgb(255 255 255 / .12); background: #0d1117; }
@@ -79,7 +84,7 @@ def head(page, title, desc, moments, css, ui=False):
 <style>
 {TOKENS}
 </style>{uicss}
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+{SWARM_HEAD}
 <script src="assets/backgrounds/backgrounds.js"></script>{mo}
 <!-- page CSS: only inside the visuals -->
 <style>
@@ -88,6 +93,8 @@ def head(page, title, desc, moments, css, ui=False):
 </style>
 <!-- the site's motion layer over the kit (fx/fx.css says what it adds) -->
 <link rel="stylesheet" href="fx/fx.css">
+<!-- the swarm: the scattered first screen and the cursors (fx/swarm.js) -->
+<link rel="stylesheet" href="fx/swarm.css">
 </head>
 """
 
@@ -178,6 +185,7 @@ SCRIPTS = """
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="fx/fx.js"></script>
+<script type="module" src="fx/swarm.js"></script>
 </body>
 </html>
 """

@@ -44,8 +44,8 @@
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/code/fragment.css">
-<!-- the swarm intro (fx/swarm.js, ADR-0008) plays once per tab session; otherwise the kit's own hero entrance runs as before -->
-<script>(function(){var d=document.documentElement,p=false;try{p=!sessionStorage.getItem('swarm-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!/[?&]skip=1(&|$)/.test(location.search)&&d.dataset.motion!=='off'}catch(e){}if(p){d.classList.add('swarm-intro');setTimeout(function(){d.classList.add('swarm-safe')},2500);var l=document.createElement('link');l.rel='preload';l.as='script';l.href='fx/vendor/gsap.min.js';document.head.appendChild(l)}else{d.classList.add('m-enter');setTimeout(function(){d.classList.add('m-enter-done')},700)}})()</script>
+<!-- the swarm (fx/swarm.js, ADR-0010) plays on every load, a reload too (which starts at the top); back and forward keep their place and the kit's own hero entrance, as do reduced motion, data-motion="off" and ?skip=1 -->
+<script>(function(){var d=document.documentElement,p=false,n='';try{n=(performance.getEntriesByType('navigation')[0]||{}).type||'';p=n!=='back_forward'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!/[?&]skip=1(&|$)/.test(location.search)&&d.dataset.motion!=='off'}catch(e){}if(p){d.classList.add('swarm-intro');setTimeout(function(){d.classList.add('swarm-safe')},2500);if(n==='reload'){try{history.scrollRestoration='manual';addEventListener('pagehide',function(){history.scrollRestoration='auto'})}catch(e){}}var l=document.createElement('link');l.rel='preload';l.as='script';l.href='fx/vendor/gsap.min.js';document.head.appendChild(l)}else{d.classList.add('m-enter');setTimeout(function(){d.classList.add('m-enter-done')},700)}})()</script>
 <script src="assets/backgrounds/backgrounds.js"></script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <link rel="modulepreload" href="assets/moments/moments.js">

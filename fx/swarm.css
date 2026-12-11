@@ -9,19 +9,23 @@
 */
 
 /* ---------------------------------------------------------------- the scattered first screen */
-.nav__logo { --sw-x: 26px; --sw-y: 34px; --sw-r: -5deg; }
-.nav__links { --sw-x: -18px; --sw-y: 40px; --sw-r: 3deg; }
-.nav__actions { --sw-x: -40px; --sw-y: 30px; --sw-r: -4deg; }
+.nav .nav__logo { --sw-x: 26px; --sw-y: 34px; --sw-r: -5deg; }
+.nav .nav__links { --sw-x: -18px; --sw-y: 40px; --sw-r: 3deg; }
+.nav .nav__actions { --sw-x: -40px; --sw-y: 30px; --sw-r: -4deg; }
 .hero__kicker { --sw-x: 44px; --sw-y: -6px; --sw-r: 4deg; }
 .hero h1 { --sw-x: 34px; --sw-y: 46px; --sw-r: -2.5deg; }
 .hero__lead { --sw-x: -26px; --sw-y: 52px; --sw-r: 3deg; }
 .hero .btn-row { --sw-x: 58px; --sw-y: 30px; --sw-r: -5deg; }
+.hero__facts { --sw-x: -38px; --sw-y: 44px; --sw-r: 2deg; }
 .hero__media { --sw-x: -46px; --sw-y: 38px; --sw-r: 2.5deg; }
+/* on a case page the hero picture is where the home page's screenshot morphs to (fx.css view
+   transitions), so it stays still and the morph lands true */
+body:not([data-page="index"]) .hero__media { --sw-x: 0px; --sw-y: 0px; --sw-r: 0deg; }
 
-html.swarm-intro:not(.swarm-playing) :is(.nav__logo, .nav__links, .nav__actions, .hero__kicker, .hero h1, .hero__lead, .hero .btn-row, .hero__media) {
+html.swarm-intro:not(.swarm-playing) :is(.nav .nav__logo, .nav .nav__links, .nav .nav__actions, .hero__kicker, .hero h1, .hero__lead, .hero .btn-row, .hero__facts, .hero__media) {
   transform: translate(var(--sw-x), var(--sw-y)) rotate(var(--sw-r));
 }
-html.swarm-intro.swarm-safe:not(.swarm-playing) :is(.nav__logo, .nav__links, .nav__actions, .hero__kicker, .hero h1, .hero__lead, .hero .btn-row, .hero__media) {
+html.swarm-intro.swarm-safe:not(.swarm-playing) :is(.nav .nav__logo, .nav .nav__links, .nav .nav__actions, .hero__kicker, .hero h1, .hero__lead, .hero .btn-row, .hero__facts, .hero__media) {
   transform: none;
   transition: transform .7s cubic-bezier(.2, .7, .2, 1);
 }
