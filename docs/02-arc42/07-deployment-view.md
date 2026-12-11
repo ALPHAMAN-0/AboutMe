@@ -35,8 +35,10 @@ npm run dev             # dev server
 ```
 
 `vercel.json` pins the build: framework `astro`, build command `npm run build`, output `dist`,
-`trailingSlash: true`, no adapter. It is needed because Vercel detected the project from `main`'s old
-static site and chose the "Other" preset with output `public`. The project runs Node 26.x, which meets
+`trailingSlash: true`, no adapter. Vercel created the project from `main`'s old static site and
+recorded the "Other" preset with output `public`; `vercel.json` makes the Astro settings explicit so
+they do not depend on that detection. (The first deployment still served the Astro build correctly;
+an earlier commit message said otherwise, which was wrong.) The project runs Node 26.x, which meets
 Astro's `>=22.23.4` (SR-R-11).
 
 Until the merge, the project's Ignored Build Step is `[ "$VERCEL_GIT_COMMIT_REF" = "main" ]`, so
