@@ -15,6 +15,7 @@ This folder records the significant technical decisions of the AboutMe site in t
 | [0008](0008-swarm-intro-on-the-home-page.md) | Assemble the home page's first screen with a swarm of labelled cursors, using a vendored GSAP | accepted | 2026-12-12 |
 | [0009](0009-swarm-assembles-sections-on-scroll.md) | Let the swarm assemble each home-page section on scroll, at an unhurried pace | accepted | 2026-12-12 |
 | [0010](0010-swarm-on-every-page-and-every-load.md) | Play the swarm on every page that has a hero, on every load | accepted | 2026-12-12 |
+| [0011](0011-swarm-builds-pieces-in-place.md) | Let the swarm build each piece in place from an empty frame, slower, with Roshni reviewing | accepted | 2026-12-12 |
 
 The dates are the earliest git evidence for each decision. ADR-0001 is dated with the commit that
 first recorded the decisions. The decisions in ADR-0002 to ADR-0006 were backfilled from the code

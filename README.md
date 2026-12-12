@@ -79,15 +79,17 @@ Page-only styling sits in an inline `<style>` block in each page.
 ### Swarm (`fx/swarm.js`)
 
 On every load of the home page and the five case pages (a reload too, which starts at the top), five
-labelled cursors (Planner, Architect, Designer, Writer, Reviewer) assemble the first screen: the
-pieces paint slightly scattered, the cursors gather, the Planner flashes the column grid, the others
-drag each piece home, the Writer inks the headline and the Reviewer ticks each piece (about five
-seconds). Further down, each section is assembled the same way as it scrolls into view, the Writer
-inking its heading (once per page load). Nothing moves afterwards. "Replay intro" (bottom left)
+labelled cursors (Planner, Architect, Designer, Writer, and Roshni, who reviews) build the first
+screen: every piece starts empty, the Planner flashes the column grid, the builders drag out a
+named frame for each piece (a wireframe), then sweep each piece into its frame, the Writer types the
+headline, the Designer inks the main button and Roshni ticks each piece (about ten seconds). Further
+down, each section is built the same way as it scrolls into view, the Writer typing its heading
+(once per page load). Pieces are hidden by `clip-path` only, so the layout never moves and the text
+stays in the page. Nothing moves afterwards. "Replay intro" (bottom left)
 plays the intro again. Nothing plays under reduced motion, and `?skip=1` turns it off for a visit
 (`?seed=<n>` repeats the same paths). `wpdev.html` has no swarm. The case pages get it from
-`scripts/build_case_pages.py` (`SWARM_HEAD`, the swarm stylesheet and script). See ADR-0008, 0009
-and 0010 in `docs/04-adr/`.
+`scripts/build_case_pages.py` (`SWARM_HEAD`, the swarm stylesheet and script). See ADR-0008 to
+0011 in `docs/04-adr/`.
 
 ### Motion layer (`fx/`)
 

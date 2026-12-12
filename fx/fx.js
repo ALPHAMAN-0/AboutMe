@@ -220,11 +220,13 @@ if (finePointer && !lite) run('spotlight', () => {
 /* ------------------------------------------------------------------ 6. the hero */
 const hero = document.querySelector('.hero');
 // the kit's entrance (motion.js) rebuilds the h1 while it runs, and the swarm intro (fx/swarm.js,
-// ADR-0008) moves it: wait for whichever runs to finish before measuring the headline's letters
+// ADR-0008, ADR-0011) builds it: wait for whichever runs to finish before measuring the headline's letters
 const heroSettled = new Promise(resolve => {
   if (html.classList.contains('swarm-intro')) {
     document.addEventListener('swarm:done', (e) => { if (e.detail?.name === 'intro') resolve(); });
-    setTimeout(resolve, 7000);
+    // the swarm has not taken over by the CSS safety mark (2.5 s): the intro will not play, the page shows
+    setTimeout(() => { if (!html.classList.contains('swarm-playing')) resolve(); }, 2600);
+    setTimeout(resolve, 14000);
     return;
   }
   if (!hero || !hero.matches('[data-enter]') || hero.classList.contains('is-entered') || !motion) return resolve();
