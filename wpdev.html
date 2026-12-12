@@ -259,6 +259,10 @@
       const DARK_FOG = '#131311';
       const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const framePath = (i) => 'Animation/222_' + String(i).padStart(3, '0') + '.png';
+      // Safari has no requestIdleCallback: fall back to a short timeout with an ~8 ms budget
+      const idle = window.requestIdleCallback
+        ? (fn, opts) => window.requestIdleCallback(fn, opts)
+        : (fn) => setTimeout(() => fn({ didTimeout: true, timeRemaining: () => 8 }), 50);
 
       const canvas    = document.getElementById('kb-canvas');
       const ctx       = canvas.getContext('2d');
@@ -324,9 +328,9 @@
             const next = order.shift();
             if (!loadedSet.has(next)) loadFrame(next);
           }
-          if (order.length) requestIdleCallback(run, { timeout: 1500 });
+          if (order.length) idle(run, { timeout: 1500 });
         };
-        if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 1500 });
+        idle(run, { timeout: 1500 });
       }
 
       function draw(idx) {
@@ -447,7 +451,7 @@
 
         // Warm the rest in the background. Done after the loader
         // clears so we don't block the perceived load.
-        requestIdleCallback(() => prefetchAround(0), { timeout: 800 });
+        idle(() => prefetchAround(0), { timeout: 800 });
 
         if (!started) {
           started = true;
