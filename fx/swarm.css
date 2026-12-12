@@ -84,19 +84,8 @@ html.swarm-intro.swarm-safe:not(.swarm-playing) :is(.nav .nav__logo, .nav .nav__
 }
 .swarm-tick::before { content: '✓'; }
 
-/* ---------------------------------------------------------------- the Replay button */
-.swarm-replay {
-  position: fixed; left: 16px; bottom: 16px; z-index: 8000;
-  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px;
-  border: 1px solid color-mix(in oklab, var(--ink, #0b0c0e) 18%, transparent); border-radius: 999px;
-  background: color-mix(in oklab, var(--bg, #eef0f3) 88%, transparent); backdrop-filter: blur(6px);
-  color: var(--ink, #0b0c0e); font: 500 13px/1 var(--font-text, system-ui, sans-serif); cursor: pointer;
-}
-.swarm-replay:hover { border-color: var(--p-accent, #1f2de6); color: var(--p-accent, #1f2de6); }
-.swarm-replay:focus-visible { outline: 2px solid var(--p-accent, #1f2de6); outline-offset: 3px; }
-@media (max-width: 47.99rem) { .swarm-replay { left: 10px; bottom: 10px; min-height: 32px; padding: 0 12px; font-size: 12px; } }
 @media print {
-  .swarm-replay, .swarm { display: none; }
+  .swarm { display: none; }
   .swarm-piece, html.swarm-intro :is(.nav .nav__logo, .nav .nav__links, .nav .nav__actions, .nav .nav__toggle, .hero__kicker, .hero h1, .hero__lead, .hero .btn-row, .hero__facts, .hero__media) { clip-path: none !important; }
   .swarm-unset { opacity: 1 !important; }
 }

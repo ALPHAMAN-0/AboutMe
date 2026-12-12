@@ -78,18 +78,18 @@ Page-only styling sits in an inline `<style>` block in each page.
 
 ### Swarm (`fx/swarm.js`)
 
-On every load of the home page and the five case pages (a reload too, which starts at the top), five
-labelled cursors (Planner, Architect, Designer, Writer, and Roshni, who reviews) build the first
+On every load of the home page and the five case pages (a reload too, which starts at the top), four
+labelled cursors (Planner, Architect, Writer, and Roshni, who designs and reviews) build the first
 screen: every piece starts empty, the Planner flashes the column grid, the builders drag out a
 named frame for each piece (a wireframe), then sweep each piece into its frame, the Writer types the
-headline, the Designer inks the main button and Roshni ticks each piece (about ten seconds). Further
+headline, and Roshni inks the main button and then ticks each piece (about ten seconds). Further
 down, each section is built the same way as it scrolls into view, the Writer typing its heading
 (once per page load). Pieces are hidden by `clip-path` only, so the layout never moves and the text
-stays in the page. Nothing moves afterwards. "Replay intro" (bottom left)
-plays the intro again. Nothing plays under reduced motion, and `?skip=1` turns it off for a visit
-(`?seed=<n>` repeats the same paths). `wpdev.html` has no swarm. The case pages get it from
-`scripts/build_case_pages.py` (`SWARM_HEAD`, the swarm stylesheet and script). See ADR-0008 to
-0011 in `docs/04-adr/`.
+stays in the page. Nothing moves afterwards. There is no button: while a build plays, Escape ends it
+and stops the swarm for the visit. Nothing plays under reduced motion, and `?skip=1` turns it off for
+a visit (`?seed=<n>` repeats the same paths).
+`wpdev.html` has no swarm. The case pages get it from `scripts/build_case_pages.py` (`SWARM_HEAD`,
+the swarm stylesheet and script). See ADR-0008 to 0013 in `docs/04-adr/`.
 
 ### Motion layer (`fx/`)
 

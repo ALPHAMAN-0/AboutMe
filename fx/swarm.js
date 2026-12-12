@@ -1,12 +1,12 @@
 /*
   fx/swarm.js: the swarm on every page that loads it: the home page and the five case pages
-  (ADR-0008 to ADR-0011). Five labelled cursors (Planner, Architect, Designer, Writer, and Roshni,
-  who reviews) build the page in front of the visitor:
+  (ADR-0008 to ADR-0013). Four labelled cursors (Planner, Architect, Writer, and Roshni, who designs
+  and reviews) build the page in front of the visitor:
 
   - the intro: on every load (a reload too), the first screen starts empty. The Planner rules the
     columns, the builders drag out a frame for each piece (a wireframe of the page), then build each
-    piece into its frame; the Writer types the headline, the Designer inks the main button and
-    Roshni checks every piece (about ten seconds);
+    piece into its frame; the Writer types the headline, Roshni inks the main button and then
+    checks every piece (about ten seconds);
   - on scroll: each section, and the footer, is emptied just before it comes into view (while still
     off screen) and built the same way as it enters, the Writer typing its heading (once per page load).
 
@@ -16,13 +16,12 @@
   ?skip=1, and neither do the sections.
   Pieces are hidden by clip-path only: the layout never changes (no layout shift) and the text stays
   in the page for assistive technology. The cursors' layer lives in page coordinates, so they scroll
-  with the content. While anything is being built, the button at the bottom left (or Escape) skips
-  it and stops the swarm for the rest of the visit; afterwards the same button replays the intro.
+  with the content. There is no button on the page: while anything is being built, Escape (or the
+  keyboard reaching a piece not built yet) skips it and stops the swarm for the rest of the visit.
   GSAP (fx/vendor/gsap.min.js) is fetched only when something plays.
 */
 const html = document.documentElement;
 const reducedQ = matchMedia('(prefers-reduced-motion: reduce)');
-const phoneQ = matchMedia('(max-width: 47.99rem)');
 const motionOK = () => !reducedQ.matches && html.dataset.motion !== 'off' && !/[?&]skip=1(&|$)/.test(location.search);
 
 /* the first screen's pieces, top to bottom (fx/swarm.css hides the same list before the first paint;
@@ -51,11 +50,9 @@ const NAMES = { 'section-head': 'heading', rows: 'list', card: 'card', frame: 's
 const CAST = [
   { id: 'planner', name: 'Planner', ink: '#0a6e9e' },
   { id: 'architect', name: 'Architect', ink: '#c2361f' },
-  { id: 'designer', name: 'Designer', ink: '#a8246f' },
   { id: 'writer', name: 'Writer', ink: '#1c7343' },
-  { id: 'reviewer', name: 'Roshni', ink: '#9a5b00' },
+  { id: 'roshni', name: 'Roshni', ink: '#9a5b00' }, // the designer: builds, inks the main button, reviews
 ];
-const PHONE_CAST = ['planner', 'architect', 'writer', 'reviewer'];
 
 /* the feel, in ms and px: unhurried, so each frame and each build can be followed */
 const T = {
@@ -205,16 +202,14 @@ function inkCopy(heading, layer) {
 /* Who does what, and when, at a given pace (1 = the full feel; lower is quicker). Greedy: first the
    wireframe, each frame dragged out by the builder who would finish it first; then the build, each
    piece swept into its frame the same way (never before its frame is drawn); the Writer types the
-   heading once its frame is there; the Designer inks the main button once it is built; Roshni
-   checks every piece, last; each cursor parks when it is done. */
+   heading once its frame is there; Roshni inks the main button once it is built, then checks
+   every piece, last; each cursor parks when it is done. */
 function plan(job, cast, pace, rng) {
   const s = [];
   const dur = (ms) => ms * pace;
   const o = job.origin;
   const cur = cast.map((c, i) => ({ ...c, i, pos: clampP({ x: o.x + Math.cos((i / cast.length) * 2 * Math.PI) * T.spread, y: o.y + Math.sin((i / cast.length) * 2 * Math.PI) * T.spread }), free: T.swarm }));
-  const late = cur.length > 1 ? cur.find((c) => c.id === 'reviewer') : null; // Roshni comes in only to review
   cur.forEach((c, i) => {
-    if (c === late) { c.pos = parkAt(i); return; }
     const t0 = Math.min(i * T.stagger, T.swarm / 2);
     s.push({ c: c.id, k: 'swarm', t: t0, d: T.swarm - t0, to: c.pos });
   });
@@ -236,8 +231,8 @@ function plan(job, cast, pace, rng) {
   planner.free += dur(T.flash);
 
   const writer = who('writer');
-  const reviewer = who('reviewer') || cur[cur.length - 1];
-  const builders = cur.filter((c) => c !== writer && c !== reviewer);
+  const roshni = who('roshni') || cur[cur.length - 1];
+  const builders = cur.filter((c) => c !== writer);
   if (builders.length === 0) builders.push(cur[0]);
   const heading = job.ink?.heading;
   const framed = new Map();
@@ -303,40 +298,38 @@ function plan(job, cast, pace, rng) {
   }
   for (const f of frames) f.until = built.get(f.piece) ?? framed.get(f.piece);
 
-  /* the Designer inks the main button, once it is built */
-  const designer = who('designer');
+  /* Roshni inks the main button, once it is built */
   const bp = job.button ? job.pieces.find((p) => p.el.contains(job.button)) : null;
-  if (designer && bp) {
-    designer.free = Math.max(designer.free, built.get(bp) ?? 0);
-    say(designer, 'inking accent');
+  if (bp) {
+    roshni.free = Math.max(roshni.free, built.get(bp) ?? 0);
+    say(roshni, 'inking accent');
     const r = rectOf(job.button);
-    travel(designer, clampP({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), Math.min(r.w, r.h));
-    s.push({ c: designer.id, k: 'swatch', t: designer.free, d: dur(T.swatch), at: designer.pos });
-    designer.free += dur(T.swatch);
+    travel(roshni, clampP({ x: r.x + r.w / 2, y: r.y + r.h / 2 }), Math.min(r.w, r.h));
+    s.push({ c: roshni.id, k: 'swatch', t: roshni.free, d: dur(T.swatch), at: roshni.pos });
+    roshni.free += dur(T.swatch);
   }
 
-  /* Roshni checks every piece, last */
-  reviewer.free = Math.max(...cur.filter((c) => c !== late).map((c) => c.free));
-  if (reviewer === late) s.push({ c: reviewer.id, k: 'arrive', t: reviewer.free });
-  say(reviewer, 'reviewing');
+  /* then she checks every piece, last */
+  roshni.free = Math.max(...cur.map((c) => c.free));
+  say(roshni, 'reviewing');
   const order = [...job.pieces].sort((a, b) => a.home.y - b.home.y || a.home.x - b.home.x);
   const marks = order.map((p) => clampP(checkAt(p.home)));
-  if (marks[0]) travel(reviewer, marks[0], T.minWidth);
+  if (marks[0]) travel(roshni, marks[0], T.minWidth);
   const legs = marks.slice(1).map((m, i) => dist(marks[i], m));
   const total = legs.reduce((a, b) => a + b, 0);
   const review = dur(Math.max(T.review, T.reviewPer * legs.length)); // more pieces, a longer look
   order.forEach((p, i) => {
     if (i > 0) {
       const d = total > 0 ? (review * legs[i - 1]) / total : review / legs.length;
-      s.push({ c: reviewer.id, k: 'travel', t: reviewer.free, d, p: path(reviewer.pos, marks[i], rng, false) });
-      reviewer.free += d;
-      reviewer.pos = marks[i];
+      s.push({ c: roshni.id, k: 'travel', t: roshni.free, d, p: path(roshni.pos, marks[i], rng, false) });
+      roshni.free += d;
+      roshni.pos = marks[i];
     }
-    s.push({ c: reviewer.id, k: 'tick', t: reviewer.free, at: reviewer.pos });
+    s.push({ c: roshni.id, k: 'tick', t: roshni.free, at: roshni.pos });
   });
   // she rests on the last piece, so its tick shows too before the ticks fade
-  reviewer.free += T.hold;
-  const reviewed = reviewer.free;
+  roshni.free += T.hold;
+  const reviewed = roshni.free;
 
   /* everyone parks */
   let end = 0;
@@ -344,7 +337,7 @@ function plan(job, cast, pace, rng) {
     s.push({ c: c.id, k: 'park', t: c.free, d: T.parkMs, to: parkAt(c.i) });
     end = Math.max(end, c.free + T.parkMs);
   }
-  return { steps: s, total: end, reviewed, inks: Boolean(designer && bp) };
+  return { steps: s, total: end, reviewed, inks: Boolean(bp) };
 }
 
 /* ------------------------------------------------------------ playing it */
@@ -362,10 +355,8 @@ const loadGsap = () =>
 
 /** The running build, so a newer one (or Skip) can end it first: { end() }. */
 let current = null;
-let button = null;
 let introPlaying = false;
 const busy = () => introPlaying || current !== null;
-const syncButton = () => { if (button) button.textContent = busy() ? 'Skip animation' : 'Replay intro'; };
 
 /**
  * Plays one build. `job.pieces` hold { el, tag }, already emptied (by CSS or inline); the rest is
@@ -382,16 +373,15 @@ function assemble(gsap, job) {
   }
   if (pieces.length === 0) return Promise.resolve();
 
-  const cast = phoneQ.matches ? CAST.filter((c) => PHONE_CAST.includes(c.id)) : CAST;
-  const ui = makeLayer(cast);
+  const ui = makeLayer(CAST);
   const heading = job.heading && pieces.some((p) => p.el.contains(job.heading)) ? job.heading : null;
   const mainButton = job.button && pieces.some((p) => p.el.contains(job.button)) ? job.button : null;
   const ink = heading ? inkCopy(heading, ui.layer) : null;
   const run = { pieces, ink, inkName: job.inkName, button: mainButton, origin: job.origin(pieces) };
   const seed = baseSeed + runs;
   runs += 1;
-  let built = plan(run, cast, 1, rngFrom(seed));
-  if (built.total > job.budget) built = plan(run, cast, Math.max(T.minPace, (job.budget / built.total) * 0.97), rngFrom(seed));
+  let built = plan(run, CAST, 1, rngFrom(seed));
+  if (built.total > job.budget) built = plan(run, CAST, Math.max(T.minPace, (job.budget / built.total) * 0.97), rngFrom(seed));
 
   heading?.classList.add('swarm-unset');
   if (built.inks) gsap.set(mainButton, { filter: 'grayscale(1)' });
@@ -413,7 +403,6 @@ function assemble(gsap, job) {
       if (current === handle) current = null;
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onHidden);
-      syncButton();
       // nothing moves afterwards: stop GSAP's frame loop unless something else is animating
       if (!gsap.globalTimeline.getChildren().some((x) => x !== tl && x.isActive())) gsap.ticker.sleep();
       resolve();
@@ -449,8 +438,8 @@ function assemble(gsap, job) {
         const setX = gsap.quickSetter(a.el, 'x', 'px');
         return { x: (x) => { setX(x); flip(a, x); }, y: gsap.quickSetter(a.el, 'y', 'px') };
       };
-      // each cursor waits at its park point (its tag placed for there, so Roshni's fits when she arrives)
-      cast.forEach((c, i) => { const p = parkAt(i), a = ui.actors.get(c.id); gsap.set(a.el, { x: p.x, y: p.y, opacity: 0 }); flip(a, p.x); });
+      // each cursor waits, unseen, at its park point (its tag placed for there)
+      CAST.forEach((c, i) => { const p = parkAt(i), a = ui.actors.get(c.id); gsap.set(a.el, { x: p.x, y: p.y, opacity: 0 }); flip(a, p.x); });
       gsap.set([ui.guides, ui.swatch, ui.caret], { opacity: 0 });
 
       for (const st of built.steps) {
@@ -460,9 +449,6 @@ function assemble(gsap, job) {
           case 'swarm':
             tl.set(a.el, { opacity: 1 }, t);
             tl.to(a.el, { x: st.to.x, y: st.to.y, duration: sec(st.d), ease: EASE.swarm, onUpdate: () => flip(a, gsap.getProperty(a.el, 'x')) }, t);
-            break;
-          case 'arrive':
-            tl.set(a.el, { opacity: 1 }, t);
             break;
           case 'say':
             tl.call(() => { a.task.textContent = st.words; a.tagW = a.tag.offsetWidth; flip(a, a.x); }, [], t);
@@ -558,7 +544,6 @@ function assemble(gsap, job) {
       throw e; // play() shows the pieces
     }
     current = handle;
-    syncButton();
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onHidden);
     // a watchdog: if the build has not ended well after its last step (a callback threw), show the page
@@ -582,7 +567,7 @@ async function play(job) {
     reset();
     return;
   }
-  // skipped while GSAP was loading: build nothing (the intro clears this flag before it plays)
+  // skipped while GSAP was loading: build nothing
   if (skipped) { reset(); return; }
   try {
     await assemble(gsap, job);
@@ -591,7 +576,6 @@ async function play(job) {
     document.querySelectorAll('.swarm').forEach((el) => el.remove());
     reset();
     current = null;
-    syncButton();
   }
 }
 
@@ -615,7 +599,7 @@ const heroJob = () => ({
   },
 });
 
-/* Skip: end what is being built and build nothing more on this visit (the intro can still be replayed) */
+/* Skip: end what is being built and build nothing more on this visit */
 let skipped = false;
 const stoppers = new Set();
 function skip() {
@@ -628,8 +612,6 @@ function skip() {
 async function intro() {
   if (introPlaying) return;
   introPlaying = true;
-  skipped = false;
-  syncButton();
   const job = heroJob();
   await loadGsap().catch(() => { /* play() shows the pieces */ });
   // the headline's letters are measured for the Writer: wait for the web fonts, but not for long
@@ -657,7 +639,6 @@ async function intro() {
     await play(job);
   }
   introPlaying = false;
-  syncButton();
   document.dispatchEvent(new CustomEvent('swarm:done', { detail: { name: 'intro' } }));
 }
 
@@ -750,8 +731,6 @@ function watchSections() {
 
   for (const s of fresh) near.observe(s);
   queueBuild = (job) => {
-    // a replayed intro's leftovers take the place of the last one's
-    for (const old of [...waiting]) if (old.pieces.some((p) => job.pieces.some((q) => q.el === p.el))) waiting.delete(old);
     waiting.add(job);
     for (const p of job.pieces) { jobs.set(p.el, job); enter.observe(p.el); }
   };
@@ -767,22 +746,7 @@ function watchSections() {
 }
 
 /* ------------------------------------------------------------ start */
-function replay() {
-  if (introPlaying || reducedQ.matches) return;
-  if (scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
-  heroJob().pieces.forEach((p) => hide(p.el));
-  intro();
-}
-
-if (!reducedQ.matches && html.dataset.motion !== 'off') {
-  // first in the page, so it is the first stop for the keyboard while the intro plays
-  button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'swarm-replay';
-  button.addEventListener('click', () => (busy() ? skip() : replay()));
-  document.body.prepend(button);
-  syncButton();
-}
+/* Skip: Escape while something is being built (there is no button, ADR-0012) */
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && busy()) skip(); });
 /* the keyboard's focus on a piece not built yet could not be seen: show the page */
 const keyboardFocus = (el) => { try { return el.matches(':focus-visible'); } catch { return true; } };
@@ -794,8 +758,6 @@ reducedQ.addEventListener?.('change', (e) => {
   if (!e.matches) return;
   skip();
   document.querySelectorAll('.swarm').forEach((el) => el.remove());
-  button?.remove();
-  button = null;
 });
 
 if (html.classList.contains('swarm-intro')) {
